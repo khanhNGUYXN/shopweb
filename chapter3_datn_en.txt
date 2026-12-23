@@ -1,0 +1,107 @@
+\documentclass[../Main.tex]{subfiles}
+\begin{document}
+
+\chapter{THEORETICAL BACKGROUND AND TECHNOLOGIES}
+
+Chapter 2 reviewed existing e-commerce solutions and identified key limitations in multi-branch menswear retail platforms, namely architectural rigidity, insufficient role-based security, lack of distance-aware inventory fulfillment, limited automated customer consultation, and weak personalization. Building upon those requirements, this chapter summarizes the theoretical foundations and core technologies adopted for the Kenta Men Clothes platform. For each requirement, comparable alternative approaches are listed and evaluated to justify the selected technical decisions across four areas: (i) system architecture and web development frameworks, (ii) data persistence and security mechanisms, (iii) geographic branch routing and online payment, and (iv) artificial intelligence consultation and multi-tier product recommendation.
+
+\section{System Architecture and Backend Platform}
+\label{section:3.1}
+
+To satisfy the requirement of decoupling the presentation layer from business logic and enabling future multi-platform expansion identified in Chapter 2, the system adopts a Client--Server architecture communicating via RESTful APIs \cite{fielding2000}. The backend layer is implemented using **Java 21** and **Spring Boot 3.4.3** integrated with **Spring Data JPA** \cite{springboot2024}.
+
+Comparable backend alternatives include **Node.js (Express/NestJS)**, **Python (Django/FastAPI)**, and **ASP.NET Core**. Node.js excels in asynchronous I/O workloads but offers weaker native static typing and less mature enterprise transaction management unless heavily configured. Python frameworks such as Django and FastAPI accelerate prototyping and data science integration, yet exhibit lower multi-threaded throughput under concurrent transactional workloads compared to the Java Virtual Machine (JVM). ASP.NET Core delivers performance comparable to Java but ties the deployment stack to the Microsoft ecosystem.
+
+Spring Boot 3.4.3 on Java 21 was selected for three primary reasons: (1) strict static typing and predictable runtime performance under concurrent e-commerce traffic; (2) seamless integration across the Spring ecosystem (Spring Web, Spring Security, Spring Data JPA, and JavaMailSender), which standardizes the Controller--Service--Repository architecture; and (3) robust declarative transaction management (\texttt{@Transactional}), ensuring data consistency during concurrent multi-branch stock deductions.
+
+\section{Frontend Development Technologies}
+\label{section:3.2}
+
+To fulfill the requirement for a responsive, interactive shopping interface supporting real-time cart updates, dynamic filtering, and multi-role administrative dashboards, the frontend is built with **React** and **TypeScript** \cite{react2024, typescript2024}.
+
+Alternative frontend approaches include **Angular**, **Vue.js**, and server-side template rendering engines such as **Thymeleaf or JSP**. Server-side rendering tightly couples UI views with backend controllers and degrades responsiveness during frequent state updates. Angular provides an all-in-one framework but introduces high boilerplate complexity and a steeper learning curve. Vue.js offers simplicity and fast onboarding, yet has a smaller enterprise TypeScript ecosystem than React.
+
+React paired with TypeScript was chosen because: (1) React's component-based architecture and Virtual DOM enable modular UI reuse and efficient rendering for product catalogs and cart overlays; (2) TypeScript enforces compile-time type checking against REST API response contracts, reducing runtime integration defects; and (3) its mature ecosystem (React Router, Axios, Leaflet) facilitates rapid integration of routing and interactive store maps.
+
+\section{Relational Database Management and Media Storage}
+\label{section:3.3}
+
+The requirement to persist strictly structured transactional records (users, orders, order details, branch inventories) alongside multi-angle product imagery is addressed using **MySQL 8** accessed via Hibernate/JPA object-relational mapping \cite{mysql2024}.
+
+Alternative storage solutions include **PostgreSQL**, NoSQL document stores (**MongoDB**), and external cloud object storage (**Amazon S3 / Cloudinary**). While MongoDB provides schema flexibility, it is less suited than relational databases for enforcing referential integrity and multi-table ACID transactions across orders and branch inventory records. PostgreSQL offers comparable relational capabilities, whereas MySQL 8 integrates directly with standard local XAMPP/MariaDB environments used in this project. Regarding product images, cloud object storage introduces external service dependencies and recurring costs; storing images as **BLOB** records within MySQL alongside local path fallbacks ensures atomic database backup and restoration within a self-contained deployment package.
+
+\section{Security, Authentication, and Authorization}
+\label{section:3.4}
+
+To resolve security vulnerabilities and enforce fine-grained access control across three user roles (Administrator, Employee, and Customer) as required in Chapter 2, the system implements **Spring Security 6** with stateless **JSON Web Tokens (JWT)** and Role-Based Access Control (RBAC) \cite{rfc7519, sandhu1996}.
+
+Alternative authentication mechanisms include **Session-based Authentication** and third-party **OAuth 2.0 / OpenID Connect** providers. Traditional session-based authentication requires server-side session storage, increasing memory overhead and complicating horizontal scaling across multiple backend instances. Relying exclusively on external OAuth 2.0 providers introduces third-party availability dependencies for internal administrative and staff accounts.
+
+Stateless JWT authentication with Spring Security 6 was selected because each token encapsulates user identity and role authorities signed via HMAC-SHA, allowing a custom security filter (\texttt{JwtFilter}) to validate every HTTP request independently without server-side session state. Additionally, user passwords are hashed using **BCrypt** to protect credentials against brute-force and rainbow-table attacks \cite{springsecurity2024}.
+
+\section{Geographic Branch Routing and Online Payment}
+\label{section:3.5}
+
+To automate the selection of the nearest store branch with sufficient inventory for an entire shopping cart, the platform combines **OpenStreetMap Nominatim** geocoding with the **Haversine formula** to compute great-circle distances between the customer's delivery coordinates and candidate branches \cite{sinnott1984}. An alternative approach is the **Google Maps Distance Matrix API**, which calculates road-network travel distances but incurs significant per-request billing costs. The Haversine formula paired with OpenStreetMap Nominatim was selected because it is free to use, provides sufficient accuracy for urban delivery radius estimation with negligible $O(1)$ computational overhead per branch, and guarantees fast response times during checkout.
+
+For cashless payment processing, the platform integrates the **VietQR** standard (based on NAPAS 247 interbank fast transfer) instead of international payment gateways such as Stripe or PayPal, which incur higher transaction fees and have limited domestic banking adoption in Vietnam.
+
+\section{AI Consultation Assistant and Multi-Tier Recommendation System}
+\label{section:3.6}
+
+To address the need for automated sizing and styling consultation identified in Chapter 2, the platform integrates the **Google Gemini 2.0 Flash** large language model via REST API using prompt context injection over internal product catalog data \cite{gemini2024}. Alternative approaches include **rule-based chatbots (e.g., Rasa)** or self-hosting open-weight language models (such as Llama). Rule-based systems struggle with diverse natural language queries, whereas self-hosted LLMs require costly GPU infrastructure. Google Gemini 2.0 Flash was selected for its low latency, strong Vietnamese and English comprehension, and lightweight API integration.
+
+For product personalization, the thesis implements a **four-tier Hybrid Recommendation System** combining **Item-based Collaborative Filtering** and **Content-based Filtering** \cite{ricci2015, sarwar2001}. Rather than deploying deep learning recommenders (such as Neural Collaborative Filtering), which require large historical datasets and suffer from cold-start failures for new users, the four-tier fallback pipeline operates as follows:
+\begin{enumerate}
+    \item \textbf{Tier 1 -- Purchase History:} For authenticated users with prior orders, candidates are ranked using purchased category weights, price affinity, and item co-occurrence scores derived from other users' orders.
+    \item \textbf{Tier 2 -- Browsing History:} For accounts without orders or guest visitors, the engine leverages view logs (persisted in both the \texttt{product\_view\_logs} database table and browser \texttt{localStorage}) to infer category and price preferences.
+    \item \textbf{Tier 3 -- Currently Viewed Product:} When neither purchase nor prior view logs exist, recommendations are computed from category, name-token overlap, and price similarity to the currently viewed product.
+    \item \textbf{Tier 4 -- Popularity Fallback:} On the storefront homepage for first-time visitors without interaction signals, the system recommends top-selling products ranked by aggregate order quantities.
+\end{enumerate}
+This hybrid design mitigates the cold-start problem while maintaining low query latency and transparent recommendation explanations.
+
+\section*{Chapter Summary}
+
+This chapter presented the theoretical foundations and technology stack underlying the Kenta Men Clothes platform, encompassing the decoupled Spring Boot and React/TypeScript architecture, MySQL 8 persistence, stateless JWT/RBAC security, Haversine-based branch routing, Google Gemini 2.0 Flash AI consultation, and the four-tier hybrid recommendation engine. For each requirement carried over from Chapter 2, alternative technologies were compared to justify the selected solutions in terms of performance, cost, security, and maintainability. These technical foundations directly guide the system architecture, database schema, and algorithmic design detailed in Chapter 4.
+
+\begin{thebibliography}{99}
+
+\bibitem{fielding2000}
+R. T. Fielding, ``Architectural Styles and the Design of Network-based Software Architectures,'' Ph.D. dissertation, University of California, Irvine, 2000.
+
+\bibitem{springboot2024}
+VMware, ``Spring Boot Reference Documentation (Version 3.4.3),'' 2024. [Online]. Available: \url{https://docs.spring.io/spring-boot/}.
+
+\bibitem{springsecurity2024}
+VMware, ``Spring Security Reference Documentation (Version 6),'' 2024. [Online]. Available: \url{https://docs.spring.io/spring-security/reference/}.
+
+\bibitem{react2024}
+Meta Platforms, Inc., ``React: The Library for Web and Native User Interfaces,'' 2024. [Online]. Available: \url{https://react.dev/}.
+
+\bibitem{typescript2024}
+Microsoft Corporation, ``TypeScript Documentation,'' 2024. [Online]. Available: \url{https://www.typescriptlang.org/docs/}.
+
+\bibitem{mysql2024}
+Oracle Corporation, ``MySQL 8.0 Reference Manual,'' 2024. [Online]. Available: \url{https://dev.mysql.com/doc/refman/8.0/en/}.
+
+\bibitem{rfc7519}
+M. Jones, J. Bradley, and N. Sakimura, ``JSON Web Token (JWT),'' Internet Engineering Task Force (IETF), RFC 7519, May 2015.
+
+\bibitem{sandhu1996}
+R. S. Sandhu, E. J. Coyne, H. L. Feinstein, and C. E. Youman, ``Role-Based Access Control Models,'' \textit{Computer}, vol. 29, no. 2, pp. 38--47, Feb. 1996.
+
+\bibitem{sinnott1984}
+R. W. Sinnott, ``Virtues of the Haversine,'' \textit{Sky and Telescope}, vol. 68, no. 2, p. 159, 1984.
+
+\bibitem{gemini2024}
+Google DeepMind, ``Gemini API Documentation: Gemini 2.0 Flash,'' 2024. [Online]. Available: \url{https://ai.google.dev/docs}.
+
+\bibitem{ricci2015}
+F. Ricci, L. Rokach, and B. Shapira, \textit{Recommender Systems Handbook}, 2nd ed. Boston, MA, USA: Springer, 2015.
+
+\bibitem{sarwar2001}
+B. Sarwar, G. Karypis, J. Konstan, and J. Riedl, ``Item-based collaborative filtering recommendation algorithms,'' in \textit{Proc. 10th Int. Conf. World Wide Web (WWW)}, Hong Kong, 2001, pp. 285--295.
+
+\end{thebibliography}
+
+\end{document}

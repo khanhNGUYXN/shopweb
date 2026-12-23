@@ -1,0 +1,75 @@
+================================================================================
+ABSTRACT (TÓM TẮT ĐỒ ÁN)
+================================================================================
+
+\begin{abstract}
+Sự phát triển nhanh chóng của thương mại điện tử đặt ra yêu cầu ngày càng cao đối với các hệ thống bán lẻ thời trang trực tuyến về tính bảo mật, khả năng mở rộng, độ chính xác trong quản lý tồn kho đa chi nhánh và mức độ cá nhân hóa trải nghiệm người dùng. Tuy nhiên, nhiều nền tảng bán lẻ quy mô vừa và nhỏ hiện nay vẫn vận hành trên kiến trúc đơn khối kém linh hoạt, thiếu cơ chế phân quyền chặt chẽ, chưa tối ưu hóa việc điều phối đơn hàng theo khoảng cách địa lý và thiếu công cụ hỗ trợ tư vấn, gợi ý sản phẩm phù hợp với hành vi khách hàng.
+
+Đồ án tốt nghiệp này xây dựng nền tảng thương mại điện tử thời trang nam **Kenta Men Clothes** theo kiến trúc phân tách Client--Server. Hệ thống sử dụng Java 21 và Spring Boot 3.4.3 cho tầng dịch vụ RESTful API, kết hợp React và TypeScript ở tầng giao diện, cùng cơ sở dữ liệu MySQL 8. Cơ chế bảo mật được thiết lập thông qua Spring Security 6 và JSON Web Token (JWT) với kiểm soát truy cập theo vai trò (RBAC) cho ba nhóm người dùng: Quản trị viên, Nhân viên và Khách hàng. Bên cạnh các nghiệp vụ cốt lõi như quản lý danh mục, sản phẩm kèm ảnh đa góc lưu trữ dạng BLOB, giỏ hàng và thanh toán VietQR, hệ thống tích hợp các mô-đun nâng cao gồm: (1) quản lý tồn kho đa chi nhánh và thuật toán điều phối đơn hàng tối ưu theo khoảng cách Haversine; (2) trợ lý tư vấn thời trang ứng dụng mô hình ngôn ngữ lớn Google Gemini 2.0 Flash; và (3) hệ thống gợi ý sản phẩm đa tầng (kết hợp lịch sử mua hàng, lọc cộng tác, lịch sử xem và độ tương đồng sản phẩm đang xem).
+
+Kết quả kiểm thử chức năng và kiểm thử đơn vị cho thấy hệ thống vận hành ổn định, đáp ứng đầy đủ các yêu cầu nghiệp vụ đặt ra, đảm bảo tính toàn vẹn dữ liệu tồn kho và nâng cao hiệu quả hỗ trợ khách hàng trong quá trình mua sắm trực tuyến.
+\end{abstract}
+
+================================================================================
+CHAPTER 1: INTRODUCTION (CHƯƠNG 1: GIỚI THIỆU ĐỀ TÀI)
+================================================================================
+
+\documentclass[../Main.tex]{subfiles}
+\begin{document}
+
+\chapter{INTRODUCTION}
+
+\section{Motivation}
+\label{section:1.1}
+
+Trong bối cảnh chuyển đổi số diễn ra mạnh mẽ, thương mại điện tử đã trở thành kênh phân phối trọng yếu của ngành bán lẻ thời trang toàn cầu nói chung và thị trường thời trang nam tại Việt Nam nói riêng. Hành vi tiêu dùng của khách hàng ngày càng dịch chuyển từ mua sắm trực tiếp tại cửa hàng sang tìm kiếm, so sánh và đặt hàng trên các nền tảng trực tuyến. Sự gia tăng nhanh chóng về lượng người dùng và số lượng giao dịch đòi hỏi các doanh nghiệp bán lẻ phải sở hữu hệ thống phần mềm có khả năng vận hành ổn định, bảo mật thông tin và đáp ứng kịp thời nhu cầu đa dạng của khách hàng.
+
+Tuy nhiên, quá trình vận hành thực tế của các cửa hàng thời trang quy mô vừa và nhỏ đang đối mặt với nhiều thách thức kỹ thuật và nghiệp vụ. Thứ nhất, khi doanh nghiệp mở rộng từ một cửa hàng đơn lẻ sang mô hình nhiều chi nhánh, việc đồng bộ hóa số lượng tồn kho theo thời gian thực và xác định chi nhánh giao hàng tối ưu trở nên phức tạp, dễ dẫn đến tình trạng bán quá số lượng thực tế hoặc phát sinh chi phí vận chuyển cao. Thứ hai, khối lượng sản phẩm lớn khiến khách hàng gặp khó khăn trong việc lựa chọn kích cỡ, phối đồ và tìm kiếm sản phẩm phù hợp với sở thích cá nhân nếu không có sự hỗ trợ kịp thời. Thứ ba, các hệ thống không có cơ chế xác thực và phân quyền chặt chẽ tiềm ẩn nguy cơ rò rỉ dữ liệu người dùng và sai lệch trong quản trị đơn hàng.
+
+Việc giải quyết đồng bộ các bài toán nêu trên mang lại giá trị thiết thực cho cả doanh nghiệp và người tiêu dùng. Đối với doanh nghiệp, một nền tảng quản trị tập trung, bảo mật và tự động hóa điều phối chi nhánh giúp giảm thiểu sai sót vận hành, tối ưu chi phí giao nhận và nâng cao tỷ lệ chuyển đổi đơn hàng. Đối với khách hàng, trải nghiệm mua sắm được cải thiện nhờ thông tin tồn kho chính xác, quy trình thanh toán minh bạch và khả năng tiếp cận các gợi ý sản phẩm phù hợp với nhu cầu cá nhân. Hơn nữa, mô hình kiến trúc và các cơ chế xử lý trong bài toán này có thể mở rộng và áp dụng cho nhiều lĩnh vực bán lẻ trực tuyến khác như giày dép, phụ kiện, mỹ phẩm hoặc hàng tiêu dùng đa chi nhánh.
+
+\section{Objectives and scope of the graduation thesis}
+\label{section:1.2}
+
+Hiện nay, các giải pháp thương mại điện tử phục vụ ngành bán lẻ thời trang có thể chia thành hai nhóm chính: các sàn thương mại điện tử tập trung (như Shopee, Lazada) và các nền tảng mã nguồn mở hoặc dịch vụ dựng sẵn website bán hàng (như Shopify, WooCommerce). Các sàn thương mại điện tử cung cấp lưu lượng truy cập lớn và hạ tầng thanh toán sẵn có, nhưng doanh nghiệp bị phụ thuộc vào chính sách sàn, chịu chi phí chiết khấu cao và hạn chế khả năng tùy biến trải nghiệm thương hiệu. Trong khi đó, các nền tảng dựng sẵn như Shopify hay WooCommerce hỗ trợ triển khai nhanh, song thường gặp hạn chế về hiệu năng khi tùy biến sâu các nghiệp vụ đặc thù như phân bổ tồn kho đa chi nhánh theo tọa độ địa lý, tích hợp trợ lý AI theo ngữ cảnh dữ liệu nội bộ, hoặc thiết kế thuật toán gợi ý kết hợp dữ liệu giao dịch và hành vi xem.
+
+Từ việc phân tích các giải pháp hiện có, đề tài hướng tới khắc phục các hạn chế về tính linh hoạt kiến trúc, kiểm soát bảo mật và cá nhân hóa trải nghiệm trong bài toán bán lẻ thời trang nam đa chi nhánh. Mục tiêu của đồ án là xây dựng hoàn chỉnh hệ thống web thương mại điện tử **Kenta Men Clothes** đáp ứng các yêu cầu thực tế của một hệ thống bán lẻ hiện đại. Phạm vi của đồ án tập trung vào việc phát triển các nhóm chức năng chính sau:
+
+\begin{itemize}
+    \item \textbf{Xác thực, phân quyền và quản trị người dùng:} Hỗ trợ đăng ký, đăng nhập, làm mới phiên làm việc, khôi phục mật khẩu qua email và phân quyền truy cập theo ba vai trò (Admin, Employee, User).
+    \item \textbf{Quản lý danh mục, sản phẩm và hình ảnh:} Hỗ trợ thêm, sửa, xóa, tìm kiếm, phân trang sản phẩm theo danh mục, màu sắc, kích cỡ và lưu trữ hình ảnh đa góc.
+    \item \textbf{Quản lý tồn kho đa chi nhánh và điều phối đơn hàng:} Theo dõi số lượng tồn kho tại từng chi nhánh, tự động đề xuất chi nhánh đáp ứng tối ưu dựa trên tồn kho và khoảng cách địa lý tới địa chỉ nhận hàng.
+    \item \textbf{Giỏ hàng, đặt hàng và thanh toán:} Quản lý giỏ hàng, theo dõi trạng thái đơn hàng đa giai đoạn và tích hợp thanh toán mã QR (VietQR).
+    \item \textbf{Tương tác, tư vấn AI và gợi ý cá nhân hóa:} Cung cấp chức năng đánh giá sản phẩm, trợ lý tư vấn thời trang tích hợp AI và mô-đun gợi ý sản phẩm dựa trên lịch sử mua hàng, lịch sử xem hoặc sản phẩm đang xem.
+\end{itemize}
+
+\section{Tentative solution}
+\label{section:1.3}
+
+Để đạt được các mục tiêu đã xác định ở Phần \ref{section:1.2}, đồ án lựa chọn hướng tiếp cận xây dựng ứng dụng web theo kiến trúc phân tách Client--Server thông qua giao thức RESTful API. Tầng Backend được phát triển bằng ngôn ngữ Java 21 trên nền tảng Spring Boot 3.4.3 kết hợp Spring Data JPA và cơ sở dữ liệu quan hệ MySQL 8 nhằm đảm bảo tính chặt chẽ trong xử lý giao dịch và toàn vẹn dữ liệu tồn kho. Tầng Frontend được xây dựng bằng thư viện React cùng ngôn ngữ TypeScript để tăng cường kiểm soát kiểu dữ liệu tĩnh và khả năng tái sử dụng thành phần giao diện. Cơ chế bảo mật được triển khai dựa trên Spring Security 6 và chuẩn JSON Web Token (JWT) không trạng thái (stateless), giúp hệ thống dễ dàng mở rộng và kiểm soát quyền truy cập ở mức từng API endpoint.
+
+Đối với các bài toán nghiệp vụ chuyên sâu, đồ án áp dụng các giải pháp kỹ thuật tương ứng sau:
+\begin{itemize}
+    \item \textbf{Điều phối đơn hàng đa chi nhánh:} Hệ thống sử dụng công thức Haversine để tính khoảng cách địa lý từ tọa độ khách hàng (được chuẩn hóa qua OpenStreetMap Nominatim) đến từng chi nhánh có đủ hàng, từ đó lựa chọn chi nhánh tối ưu nhất.
+    \item \textbf{Trợ lý tư vấn thời trang:} Hệ thống tích hợp mô hình ngôn ngữ lớn Google Gemini 2.0 Flash thông qua REST API, kết hợp ngữ cảnh dữ liệu sản phẩm và kích cỡ nội bộ để giải đáp thắc mắc của khách hàng.
+    \item \textbf{Hệ thống gợi ý sản phẩm đa tầng:} Hệ thống thiết kế cơ chế gợi ý ưu tiên theo bốn cấp độ: dựa trên lịch sử mua hàng và lọc cộng tác đối với tài khoản đã có giao dịch; dựa trên lịch sử xem (lưu trữ kết hợp giữa cơ sở dữ liệu và trình duyệt) đối với tài khoản chưa có đơn hàng; dựa trên độ tương đồng của sản phẩm đang xem; và dựa trên mức độ phổ biến của sản phẩm.
+\end{itemize}
+
+Đóng góp chính của đồ án là một hệ thống thương mại điện tử hoàn chỉnh, có tính bảo mật cao, giải quyết đồng thời bài toán quản trị tồn kho đa chi nhánh và cá nhân hóa trải nghiệm mua sắm. Kết quả đạt được bao gồm mã nguồn hoàn chỉnh của cả hai tầng Backend và Frontend, cơ sở dữ liệu mẫu kèm dữ liệu sản phẩm thời trang nam, cùng bộ kiểm thử tự động xác minh tính đúng đắn của các mô-đun nghiệp vụ cốt lõi.
+
+\section{Thesis organization}
+\label{section:1.4}
+
+Phần còn lại của báo cáo đồ án tốt nghiệp này được tổ chức như sau.
+
+Chương 2 trình bày tổng quan tài liệu và khảo sát các nghiên cứu, nền tảng thương mại điện tử hiện có liên quan đến hệ thống bán lẻ thời trang trực tuyến, cơ chế bảo mật phân tán, điều phối đơn hàng đa chi nhánh và hệ thống gợi ý sản phẩm. Qua đó, chương này làm rõ những khoảng trống kỹ thuật làm cơ sở cho việc thiết kế hệ thống đề xuất.
+
+Chương 3 giới thiệu cơ sở lý thuyết và các công nghệ nền tảng được sử dụng trong đồ án, bao gồm kiến trúc Spring Boot, cơ chế xác thực và phân quyền với Spring Security và JWT, lập trình giao diện với React và TypeScript, hệ quản trị cơ sở dữ liệu MySQL, các thuật toán tính khoảng cách địa lý, tích hợp mô hình ngôn ngữ lớn và phương pháp xây dựng hệ thống gợi ý.
+
+Chương 4 trình bày phương pháp luận và thiết kế chi tiết hệ thống Kenta Men Clothes, bao gồm kiến trúc tổng thể, thiết kế cơ sở dữ liệu quan hệ, đặc tả các luồng nghiệp vụ chính, thiết kế các mô-đun điều phối chi nhánh, trợ lý AI và thuật toán gợi ý đa tầng.
+
+Chương 5 trình bày kết quả triển khai thực tế của phần mềm, minh họa giao diện người dùng và trang quản trị, kết quả tích hợp các dịch vụ thanh toán, bản đồ và AI, đồng thời phân tích kết quả kiểm thử chức năng và kiểm thử đơn vị của hệ thống.
+
+Chương 6 tổng kết các kết quả đã đạt được của đồ án, đánh giá những mặt hạn chế còn tồn tại và đề xuất các hướng nghiên cứu, mở rộng hệ thống trong tương lai.
+
+\end{document}

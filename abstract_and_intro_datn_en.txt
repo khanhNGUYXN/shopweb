@@ -1,0 +1,75 @@
+================================================================================
+ABSTRACT
+================================================================================
+
+\begin{abstract}
+The rapid expansion of electronic commerce has placed increasingly stringent demands on online fashion retail platforms regarding system security, scalability, multi-branch inventory accuracy, and user experience personalization. Nevertheless, many small and medium-sized retail platforms still operate on rigid monolithic architectures, lack fine-grained role-based access control, fail to optimize order fulfillment based on geographic distance, and provide insufficient support for product consultation and personalized recommendations.
+
+This graduation thesis presents the design and implementation of **Kenta Men Clothes**, a full-stack e-commerce platform for men's apparel built upon a decoupled Client--Server architecture. The backend service layer is developed using Java 21 and Spring Boot 3.4.3 to expose RESTful APIs, paired with a React and TypeScript frontend and a MySQL 8 relational database. System security is enforced via Spring Security 6 and stateless JSON Web Tokens (JWT) with Role-Based Access Control (RBAC) across three user roles: Administrator, Employee, and Customer. In addition to core retail operations such as category and product management, transactional BLOB storage for multi-angle product photography, shopping cart handling, and VietQR payment integration, the platform incorporates three advanced modules: (1) multi-branch inventory synchronization with Haversine distance-based optimal order routing; (2) an AI fashion assistant powered by the Google Gemini 2.0 Flash large language model; and (3) a four-tier hybrid recommendation engine combining purchase history, collaborative filtering, browsing history, and current product similarity.
+
+Functional verification and automated unit testing confirm that the system operates reliably, maintains inventory data integrity across branches, and effectively enhances customer decision-making during online shopping.
+\end{abstract}
+
+================================================================================
+CHAPTER 1: INTRODUCTION
+================================================================================
+
+\documentclass[../Main.tex]{subfiles}
+\begin{document}
+
+\chapter{INTRODUCTION}
+
+\section{Motivation}
+\label{section:1.1}
+
+Driven by widespread digital transformation, electronic commerce has become a primary distribution channel for the global fashion retail industry and the menswear market in particular. Consumer purchasing behavior has steadily shifted from physical store visits toward searching, comparing, and ordering apparel through online platforms. This sustained growth in user traffic and transaction volume requires retail software systems to deliver high operational stability, robust data protection, and responsive customer support.
+
+In practice, however, small and medium-sized fashion retailers face several critical technical and operational challenges. First, when a business expands from a single storefront to a multi-branch retail model, synchronizing stock quantities in real time and determining the optimal fulfillment branch become complex tasks, frequently leading to overselling or excessive shipping costs. Second, large product catalogs make it difficult for customers to select appropriate sizes, coordinate outfits, and discover items aligned with their personal preferences without timely guidance. Third, platforms lacking strict authentication and authorization mechanisms remain vulnerable to unauthorized data access and inconsistencies in order administration.
+
+Addressing these challenges concurrently yields substantial benefits for both retail enterprises and consumers. For businesses, a centralized, secure management platform with automated branch routing reduces operational errors, lowers delivery expenses, and improves order conversion rates. For customers, the shopping experience is enhanced through accurate stock availability, transparent payment workflows, and tailored product discovery. Furthermore, the architectural model and processing mechanisms established for this problem can be generalized to other multi-branch online retail domains, including footwear, accessories, cosmetics, and consumer goods.
+
+\section{Objectives and scope of the graduation thesis}
+\label{section:1.2}
+
+Existing e-commerce solutions for fashion retail generally fall into two categories: centralized online marketplaces (such as Shopee and Lazada) and pre-built e-commerce platforms or Software-as-a-Service (SaaS) builders (such as Shopify and WooCommerce). Centralized marketplaces offer large customer traffic and built-in payment infrastructure, yet merchants remain constrained by platform policies, high commission fees, and limited brand customization. Conversely, pre-built platforms such as Shopify and WooCommerce enable rapid deployment, but often exhibit architectural and performance limitations when deeply customized for specialized workflows, including coordinate-based multi-branch inventory allocation, context-aware AI consultation over internal catalog data, and hybrid recommendation algorithms combining transaction logs with browsing behavior.
+
+Based on an evaluation of these existing solutions, this thesis aims to overcome limitations in architectural flexibility, security enforcement, and personalized user engagement for multi-branch menswear retail. The primary objective is to design and implement the **Kenta Men Clothes** web platform to satisfy the practical requirements of a modern online retail system. The scope of the thesis encompasses five core functional areas:
+
+\begin{itemize}
+    \item \textbf{Authentication, Authorization, and User Management:} User registration, login, token refresh, email-based password recovery, and role-based access control across three roles (Admin, Employee, and User).
+    \item \textbf{Category, Product, and Media Management:} Creation, modification, deletion, keyword search, and pagination of products by category, color, and size, supported by multi-angle image storage.
+    \item \textbf{Multi-Branch Inventory and Order Routing:} Real-time stock tracking across store branches and automated selection of the optimal fulfillment branch based on stock availability and geographic distance to the delivery address.
+    \item \textbf{Shopping Cart, Order Lifecycle, and Payment:} Cart management, multi-stage order status tracking, and VietQR code payment integration.
+    \item \textbf{Customer Engagement, AI Consultation, and Personalized Recommendation:} Product review and rating functionality, an AI-powered fashion assistant, and a personalized product recommendation module leveraging purchase history, browsing history, or currently viewed product attributes.
+\end{itemize}
+
+\section{Tentative solution}
+\label{section:1.3}
+
+To fulfill the objectives defined in Section \ref{section:1.2}, this thesis adopts a decoupled Client--Server web architecture communicating over RESTful APIs. The backend is implemented in Java 21 using Spring Boot 3.4.3, Spring Data JPA, and a MySQL 8 relational database to ensure strict transactional consistency and inventory integrity. The frontend is built with React and TypeScript to enforce static type safety and modular user interface composition. Security is implemented through Spring Security 6 and stateless JSON Web Tokens (JWT), enabling scalable authentication and endpoint-level authorization.
+
+For specialized business requirements, the system incorporates three targeted technical solutions:
+\begin{itemize}
+    \item \textbf{Multi-Branch Order Fulfillment:} The system applies the Haversine formula to compute geographic distances between customer delivery coordinates (geocoded via OpenStreetMap Nominatim) and candidate branches with sufficient stock, selecting the closest eligible branch.
+    \item \textbf{AI Fashion Assistant:} The platform integrates the Google Gemini 2.0 Flash model via REST API, injecting internal product catalog and sizing context to provide accurate, domain-specific responses to customer inquiries.
+    \item \textbf{Multi-Tier Product Recommendation:} The system implements a four-level fallback recommendation pipeline prioritizing purchase history with item-based collaborative filtering for returning buyers, browsing history (persisted in both the database and browser storage) for users without prior orders, content similarity for currently viewed items, and overall product popularity as a final fallback.
+\end{itemize}
+
+The main contribution of this thesis is a complete, secure, and extensible e-commerce platform that simultaneously resolves multi-branch inventory routing and personalized shopping assistance. The achieved deliverables include the full source code for both backend and frontend layers, a populated relational database schema for menswear retail, and an automated test suite verifying the correctness of core business modules.
+
+\section{Thesis organization}
+\label{section:1.4}
+
+The remainder of this graduation thesis report is organized as follows.
+
+Chapter 2 presents a comprehensive literature review and surveys existing e-commerce platforms and academic studies related to online fashion retail, distributed security mechanisms, multi-branch order fulfillment, and recommender systems, thereby identifying the technical gaps addressed by this project.
+
+Chapter 3 introduces the theoretical background and foundational technologies employed in the thesis, covering the Spring Boot framework, authentication and authorization with Spring Security and JWT, frontend development using React and TypeScript, MySQL relational database management, geographic distance computation, large language model integration, and recommendation techniques.
+
+Chapter 4 details the proposed methodology and system design of Kenta Men Clothes, including the overall system architecture, relational database schema, core business workflows, and the algorithmic design of the branch routing, AI assistant, and multi-tier recommendation modules.
+
+Chapter 5 presents the implementation results, showcasing the customer-facing storefront and administrative interfaces, external service integrations for payment, mapping, and AI consultation, along with an analysis of functional and unit testing outcomes.
+
+Chapter 6 concludes the thesis by summarizing the achieved results, evaluating remaining limitations, and proposing directions for future system enhancement and research.
+
+\end{document}

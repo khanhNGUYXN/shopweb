@@ -1,0 +1,285 @@
+/* Footer chung */
+.footer {
+  background-color: #fff;
+  color: #333;
+  padding: 2rem 0;
+  margin-top: 2rem;
+  font-size: 0.9rem;
+  border-top: 1px solid #ccc;
+}
+
+/* Container */
+.footer-container {
+  display: flex;
+  flex-wrap: wrap;  /* Cho responsive: tự xuống hàng nếu hẹp */
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Mỗi cột */
+.footer-column {
+  flex: 1 1 200px; /* Mỗi cột tối thiểu 200px, tự co giãn */
+  min-width: 200px;
+}
+
+/* Tiêu đề cột */
+.footer-column h3 {
+  font-size: 1rem;
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+}
+
+/* Danh sách */
+.footer-column ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.footer-column ul li {
+  margin-bottom: 0.5rem;
+  position: relative;
+  padding-left: 1rem;
+}
+
+/* Tạo gạch đầu dòng (dấu -) */
+.footer-column ul li::before {
+  content: "–";
+  position: absolute;
+  left: 0;
+  color: #999;
+}
+
+/* Mạng xã hội */
+.social-icons {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.social-icons a {
+  color: #333;
+  font-size: 2.2rem;
+  text-decoration: none;
+  transition: color 0.3s ease;
+  margin-right: 20px;
+}
+
+.social-icons a:hover {
+  color: #ff6600;
+}
+
+/* Các badge chứng nhận */
+.certification img {
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  width: 150px;
+  height: auto;
+}
+
+/* Phần copy-right dưới cùng */
+.footer-copy {
+  text-align: center;
+  padding-top: 1rem;
+  margin-top: 2rem;
+  border-top: 1px dashed #ccc; /* nét đứt giống ảnh mẫu */
+  font-size: 0.8rem;
+  color: #666;
+}
+
+/* Responsive Styles */
+
+/* Khi màn hình dưới 1024px: giảm gap và kích thước font chữ một chút */
+@media (max-width: 1024px) {
+  .footer {
+    padding: 1.5rem 0;
+    font-size: 0.85rem;
+  }
+  .social-icons a {
+    font-size: 2rem;
+    margin-right: 15px;
+  }
+  .certification img {
+    width: 130px;
+  }
+}
+
+/* Khi màn hình dưới 768px: cột Footer sẽ tự xếp thành 2 hàng hoặc 1 cột */
+@media (max-width: 768px) {
+  .footer-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .footer-column {
+    min-width: 100%;
+    text-align: center;
+  }
+  .footer-column ul li {
+    padding-left: 0;
+    margin-bottom: 0.5rem;
+  }
+  .footer-column ul li::before {
+    display: none;
+  }
+  .social-icons {
+    justify-content: center;
+  }
+  .footer-copy {
+    font-size: 0.75rem;
+  }
+}
+
+/* Khi màn hình dưới 480px: tối ưu kích thước font chữ và khoảng cách */
+@media (max-width: 480px) {
+  .footer {
+    padding: 1rem 0;
+    font-size: 0.8rem;
+  }
+  .social-icons a {
+    font-size: 1.8rem;
+    margin-right: 10px;
+  }
+  .certification img {
+    width: 110px;
+  }
+  .footer-copy {
+    font-size: 0.7rem;
+  }
+}
+
+/* ========================================================
+   Footer Store Locations & Map Section Styles
+   ======================================================== */
+.footer-store-link {
+  color: #ff6b35 !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footer-store-link:hover {
+  text-decoration: underline;
+}
+
+.footer-stores-column {
+  flex: 1.3 1 280px !important;
+}
+
+.footer-branch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-branch-item {
+  background: #f8fafc;
+  border-left: 3px solid #ff6b35;
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+
+.branch-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #c2410c;
+  background: #ffedd5;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.branch-addr {
+  margin: 2px 0 4px 0;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.35;
+}
+
+.branch-tel {
+  margin: 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.footer-open-time,
+.footer-email {
+  margin: 4px 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.footer-map-toggle-bar {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-footer-toggle-map {
+  background: #ff6b35;
+  color: #ffffff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-footer-toggle-map:hover {
+  background: #e8590c;
+}
+
+.btn-footer-locator {
+  display: inline-block;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-footer-locator:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.footer-map-section {
+  max-width: 1200px;
+  margin: 24px auto 0 auto;
+  padding: 0 15px;
+}
+
+.footer-map-card {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+.footer-map-header {
+  margin-bottom: 12px;
+}
+
+.footer-map-header h4 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.footer-map-header p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+}

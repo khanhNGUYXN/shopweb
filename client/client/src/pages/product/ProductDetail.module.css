@@ -1,0 +1,890 @@
+.detailContainer {
+  width: 100%;
+  margin: 0 auto;
+  margin-top: 6%;
+}
+
+.breadcrumb {
+  padding: 10px 10%;
+  font-size: 14px;
+  border-bottom: 1px solid #ccc;
+  margin-bottom: 20px;
+}
+
+/* Container chứa 2 cột: Gallery và Info */
+.productDetailContainer {
+  display: flex;
+  gap: 20px;
+  padding: 10px 10%;
+}
+
+/* Gallery bên trái */
+.galleryContainer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.thumbnailList {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.thumbnailItem {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.thumbnailItem.active {
+  border-color: #333;
+}
+
+/* Main image container */
+.mainImageContainer {
+  position: relative;
+  margin-left: 8%;
+  width: 450px; /* kích thước mặc định cho desktop */
+  height: 450px;
+  overflow: hidden;
+}
+
+.mainImageWrapper .mainImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.arrowBtn {
+  position: absolute;
+  top: 50%;              /* căn giữa theo chiều dọc */
+  transform: translateY(-50%);
+  background-color: rgba(0, 0, 0, 0.5);
+  border: none;
+  color: #fff;
+  font-size: 24px;
+  padding: 10px;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.arrowBtn.left {
+  left: 10px;
+}
+
+.arrowBtn.right {
+  right: 10px;
+}
+
+/* Thông tin sản phẩm bên phải */
+.productInfo {
+  flex: 1;
+}
+
+.productName {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.productSku,
+.productPrice {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+.colorSelection,
+.quantitySelection {
+  margin-bottom: 15px;
+}
+
+/* Nút màu */
+.colorBtn {
+  padding: 0.5rem 1rem;
+  border: 1px solid #ccc;
+  background-color: #fff;
+  cursor: pointer;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.colorBtn.active {
+  background-color: #333;
+  color: #fff;
+  border-color: #333;
+}
+
+/* Nút size */
+.sizeBtn {
+  padding: 0.5rem 1rem;
+  border: 1px solid #ccc;
+  background-color: #fff;
+  cursor: pointer;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.sizeBtn.active {
+  background-color: #333;
+  color: #fff;
+  border-color: #333;
+}
+
+/* Phần chọn số lượng */
+.quantitySelection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 200px;
+  margin: 15px -20px;
+}
+
+.quantityBtn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background-color: #ccc;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: bold;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+.quantityBtn:hover {
+  background-color: #333;
+}
+
+.quantityInput {
+  width: 60px;
+  height: 40px;
+  text-align: center;
+  font-size: 1.2rem;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+
+.quantityInput:focus {
+  border-color: #333;
+}
+
+/* Nút thêm vào giỏ */
+.addToCartBtn {
+  position: relative;
+  overflow: hidden;
+  background-color: #333;
+  color: #fff;
+  border: 1px solid transparent;
+  padding: 0.8rem 1.5rem;
+  font-weight: bold;
+  transition: color 0.3s ease;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.addToCartBtn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background-color: #fff;
+  transition: left 0.3s ease;
+  z-index: -1;
+}
+
+.addToCartBtn:hover {
+  color: #333;
+}
+
+.addToCartBtn:hover::before {
+  left: 0;
+}
+
+/* Mô tả sản phẩm */
+.productDescription {
+  margin-top: 20px;
+}
+
+/* Media Queries */
+
+/* Khi màn hình dưới 1300px: giảm kích thước main image */
+@media (max-width: 1300px) {
+  .mainImageContainer {
+    width: 300px;
+    height: 300px;
+  }
+}
+
+/* Khi màn hình dưới 1024px: chuyển layout sang cột */
+@media (max-width: 1024px) {
+  .productDetailContainer {
+    flex-direction: column;
+    padding: 0 5%;
+  }
+  .galleryContainer, .productInfo {
+    width: 100%;
+  }
+  .mainImageContainer {
+    margin-left: 0;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1/1; /* đảm bảo tỷ lệ hình ảnh */
+  }
+  .mainImageWrapper .mainImage {
+    width: 100%;
+    height: 100%;
+  }
+  .productName {
+    font-size: 24px;
+  }
+}
+
+/* Khi màn hình dưới 768px: tối ưu cho tablet */
+@media (max-width: 768px) {
+  .breadcrumb {
+    padding: 10px 5%;
+    font-size: 13px;
+  }
+  .productDetailContainer {
+    padding: 0 3%;
+    gap: 10px;
+  }
+  .thumbnailItem {
+    width: 50px;
+    height: 50px;
+  }
+  .productName {
+    font-size: 22px;
+  }
+  .productInfo {
+    font-size: 14px;
+  }
+  .addToCartBtn {
+    padding: 0.7rem 1.2rem;
+    font-size: 14px;
+  }
+}
+
+/* Khi màn hình dưới 480px: tối ưu cho điện thoại */
+@media (max-width: 480px) {
+  .breadcrumb {
+    padding: 8px 3%;
+    font-size: 12px;
+  }
+  .productDetailContainer {
+    flex-direction: column;
+    padding: 0 3%;
+  }
+  .thumbnailList {
+    overflow-x: auto;
+  }
+  .thumbnailItem {
+    width: 40px;
+    height: 40px;
+  }
+  .mainImageContainer {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1/1;
+  }
+  .productName {
+    font-size: 20px;
+  }
+  .productPrice {
+    font-size: 14px;
+  }
+  .quantitySelection {
+    max-width: 150px;
+  }
+  .quantityBtn {
+    width: 35px;
+    height: 35px;
+    font-size: 1.3rem;
+  }
+  .quantityInput {
+    width: 50px;
+    height: 35px;
+    font-size: 1rem;
+  }
+  .addToCartBtn {
+    padding: 0.6rem 1rem;
+    font-size: 13px;
+  }
+  .productDescription {
+    font-size: 14px;
+  }
+}
+
+/* =========================================
+   Rating & Review Styles
+   ========================================= */
+
+.ratingHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.starsRow {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.starFilled {
+  color: #f5a623;
+  font-size: 16px;
+}
+
+.starEmpty {
+  color: #d1d5db;
+  font-size: 16px;
+}
+
+.ratingScore {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+  margin-left: 6px;
+}
+
+.reviewCountLink {
+  font-size: 14px;
+  color: #4b5563;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reviewCountLink:hover {
+  color: #111;
+}
+
+/* Review Section */
+.reviewsSection {
+  margin: 50px 10% 40px 10%;
+  padding-top: 35px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.reviewsTitle {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 24px;
+  color: #111827;
+}
+
+/* Review Summary Block */
+.reviewSummaryContainer {
+  display: flex;
+  background-color: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 30px;
+  gap: 30px;
+  align-items: center;
+}
+
+.summaryScoreBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  border-right: 1px solid #e5e7eb;
+  padding-right: 24px;
+}
+
+.bigScore {
+  font-size: 44px;
+  font-weight: 800;
+  color: #f5a623;
+  line-height: 1;
+}
+
+.bigStars {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+  font-size: 20px;
+}
+
+.totalReviewsCount {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.distributionBox {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.distRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.distLabel {
+  width: 50px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.distBarBg {
+  flex: 1;
+  height: 8px;
+  background-color: #e5e7eb;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.distBarFill {
+  height: 100%;
+  background-color: #f5a623;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.distCount {
+  width: 35px;
+  text-align: right;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+/* Review Form Card */
+.reviewFormCard {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 24px;
+  margin-bottom: 35px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.reviewFormTitle {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: #111827;
+}
+
+.starSelectGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.starBtn {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  cursor: pointer;
+  font-size: 28px;
+  line-height: 1;
+  transition: transform 0.1s ease;
+}
+
+.starBtn:hover {
+  transform: scale(1.15);
+}
+
+.ratingLabelText {
+  margin-left: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.authNotice {
+  background-color: #f3f4f6;
+  border-left: 4px solid #3b82f6;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #374151;
+  margin-bottom: 18px;
+}
+
+.authLink {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: underline;
+  margin: 0 4px;
+}
+
+.inputGroup {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inputLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.textInput {
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.textInput:focus {
+  border-color: #111;
+}
+
+.textareaInput {
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  min-height: 100px;
+  resize: vertical;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.textareaInput:focus {
+  border-color: #111;
+}
+
+.checkboxGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.submitReviewBtn {
+  background-color: #111827;
+  color: #ffffff;
+  border: none;
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.submitReviewBtn:hover {
+  background-color: #374151;
+}
+
+.submitReviewBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.alertSuccess {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+.alertError {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+/* Reviews List */
+.reviewsList {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.reviewCard {
+  background: #ffffff;
+  border: 1px solid #f3f4f6;
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.reviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.reviewerInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatarCircle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4f46e5, #06b6d4);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.avatarCircleAnon {
+  background: #9ca3af;
+}
+
+.reviewerName {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.badgeMember {
+  font-size: 11px;
+  background-color: #e0e7ff;
+  color: #3730a3;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+  margin-left: 6px;
+}
+
+.badgeAnon {
+  font-size: 11px;
+  background-color: #f3f4f6;
+  color: #6b7280;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+  margin-left: 6px;
+}
+
+.reviewDate {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.reviewRatingStars {
+  display: flex;
+  gap: 3px;
+  color: #f5a623;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.reviewCommentText {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #374151;
+  word-break: break-word;
+}
+
+.noReviewsMessage {
+  text-align: center;
+  padding: 40px 20px;
+  background-color: #f9fafb;
+  border-radius: 8px;
+  color: #6b7280;
+  font-size: 15px;
+  border: 1px dashed #d1d5db;
+}
+
+@media (max-width: 768px) {
+  .reviewsSection {
+    margin: 30px 4% 30px 4%;
+  }
+
+  .reviewSummaryContainer {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .summaryScoreBox {
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+    padding-right: 0;
+    padding-bottom: 16px;
+    width: 100%;
+  }
+}
+
+/* =========================================
+   Related Products (Gợi ý sản phẩm)
+   ========================================= */
+
+.relatedProductsSection {
+  margin: 50px 10% 50px 10%;
+  padding-top: 35px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.relatedTitleHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 24px;
+}
+
+.relatedTitle {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  position: relative;
+}
+
+.relatedSubtitle {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.relatedGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.relatedCard {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.relatedCard:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.relatedImageWrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1/1;
+  overflow: hidden;
+  background-color: #f7f7f7;
+}
+
+.relatedImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.relatedCard:hover .relatedImage {
+  transform: scale(1.06);
+}
+
+.relatedInfo {
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.relatedCategoryBadge {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #6b7280;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.relatedName {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+  line-height: 1.4;
+  margin-bottom: 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  height: 38px;
+}
+
+.relatedPrice {
+  font-size: 15px;
+  font-weight: 700;
+  color: #dc2626;
+  margin-top: auto;
+}
+
+@media (max-width: 1024px) {
+  .relatedGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .relatedProductsSection {
+    margin: 35px 4% 35px 4%;
+  }
+
+  .relatedGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .relatedTitle {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .relatedGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .relatedInfo {
+    padding: 10px 8px;
+  }
+
+  .relatedName {
+    font-size: 13px;
+    height: 36px;
+  }
+
+  .relatedPrice {
+    font-size: 14px;
+  }
+}
+
+

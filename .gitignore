@@ -1,0 +1,17 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+target/
+out/
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+~$*
+
+# Logs & temp
+*.log
+*.tmp

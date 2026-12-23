@@ -1,0 +1,107 @@
+\documentclass[../Main.tex]{subfiles}
+\begin{document}
+
+\chapter{NỀN TẢNG LÝ THUYẾT VÀ CÔNG NGHỆ SỬ DỤNG}
+
+Chương 2 đã khảo sát các nền tảng thương mại điện tử hiện có và chỉ ra những hạn chế cốt lõi trong bài toán bán lẻ thời trang nam đa chi nhánh, bao gồm tính linh hoạt kiến trúc, kiểm soát bảo mật phân quyền, đồng bộ tồn kho theo khoảng cách địa lý, tư vấn sản phẩm tự động và cá nhân hóa gợi ý. Trên cơ sở các yêu cầu đã xác định, Chương 3 trình bày tóm tắt các nền tảng lý thuyết và công nghệ được lựa chọn để xây dựng hệ thống Kenta Men Clothes. Đối với từng yêu cầu nghiệp vụ hoặc kỹ thuật, chương này phân tích các phương án thay thế tương đương và làm rõ lý do lựa chọn công nghệ áp dụng, tập trung vào bốn nhóm nội dung chính: (i) kiến trúc hệ thống và công nghệ phát triển ứng dụng web, (ii) cơ chế bảo mật và lưu trữ dữ liệu, (iii) thuật toán điều phối chi nhánh và thanh toán trực tuyến, và (iv) nền tảng trí tuệ nhân tạo cùng hệ thống gợi ý sản phẩm.
+
+\section{Kiến trúc hệ thống và nền tảng phát triển Backend}
+\label{section:3.1}
+
+Để giải quyết yêu cầu tách biệt tầng giao diện người dùng và tầng xử lý nghiệp vụ nhằm tăng tính linh hoạt khi mở rộng hệ thống đa nền tảng (web, di động) đã đặt ra ở Chương 2, đồ án áp dụng kiến trúc phân tách Client--Server giao tiếp qua giao thức RESTful API \cite{fielding2000}. Tầng Backend được xây dựng trên nền tảng **Java 21** và framework **Spring Boot 3.4.3** kết hợp **Spring Data JPA** \cite{springboot2024}.
+
+Đối với tầng dịch vụ Backend, các công nghệ thay thế phổ biến bao gồm **Node.js (Express/NestJS)**, **Python (Django/FastAPI)** và **ASP.NET Core**. Node.js có ưu thế về xử lý bất đồng bộ I/O nhưng hệ sinh thái kiểm soát kiểu dữ liệu và giao dịch phân tán phức tạp hơn khi dự án mở rộng. Python với Django hoặc FastAPI phù hợp cho các tác vụ khoa học dữ liệu và phát triển nhanh, song hiệu năng thực thi đa luồng cho các hệ thống giao dịch thương mại điện tử chịu tải cao kém tối ưu hơn JVM. ASP.NET Core có hiệu năng cao tương đương Java nhưng gắn liền với hệ sinh thái Microsoft.
+
+Spring Boot 3.4.3 trên nền Java 21 được lựa chọn nhờ các ưu điểm: (1) cung cấp cơ chế kiểm soát kiểu dữ liệu tĩnh chặt chẽ và hiệu năng ổn định của Java 21; (2) tích hợp sẵn hệ sinh thái Spring (Spring Web, Spring Security, Spring Data JPA, JavaMailSender) giúp rút ngắn thời gian cấu hình và chuẩn hóa kiến trúc phân lớp Controller--Service--Repository; và (3) hỗ trợ mạnh mẽ quản lý giao dịch cơ sở dữ liệu (\texttt{@Transactional}), đảm bảo tính nhất quán khi trừ tồn kho đa chi nhánh đồng thời.
+
+\section{Công nghệ phát triển giao diện Frontend}
+\label{section:3.2}
+
+Nhằm đáp ứng yêu cầu xây dựng giao diện mua sắm tương tác cao, phản hồi tức thì cho giỏ hàng, bộ lọc sản phẩm và trang quản trị đa chức năng, đồ án sử dụng thư viện **React** kết hợp ngôn ngữ **TypeScript** \cite{react2024, typescript2024}.
+
+Các lựa chọn thay thế tương đương cho tầng Frontend gồm **Angular**, **Vue.js** và mô hình kết xuất phía máy chủ truyền thống (**Thymeleaf / JSP**). Mô hình Thymeleaf hoặc JSP tạo ra sự phụ thuộc chặt giữa giao diện và máy chủ, gây khó khăn khi cần tối ưu trải nghiệm người dùng dạng ứng dụng một trang (SPA). Angular cung cấp một framework toàn diện nhưng có độ phức tạp cấu hình cao và đường cong học tập lớn. Vue.js gọn nhẹ và dễ tiếp cận, nhưng hệ sinh thái thư viện doanh nghiệp và công cụ hỗ trợ TypeScript chưa đồng bộ bằng React trong các dự án quy mô lớn.
+
+React kết hợp TypeScript được lựa chọn vì: (1) kiến trúc hướng thành phần (Component-based) và cơ chế Virtual DOM của React cho phép tái sử dụng giao diện và tối ưu tốc độ cập nhật trạng thái giỏ hàng, tìm kiếm; (2) TypeScript bổ sung kiểm tra kiểu tĩnh ngay tại thời điểm biên dịch, giúp phát hiện sớm lỗi sai cấu trúc dữ liệu API giữa Frontend và Backend; và (3) hệ sinh thái thư viện phong phú (React Router, Axios, Leaflet) hỗ trợ tích hợp nhanh chóng các tính năng bản đồ và định tuyến.
+
+\section{Hệ quản trị cơ sở dữ liệu và lưu trữ đa phương tiện}
+\label{section:3.3}
+
+Yêu cầu lưu trữ dữ liệu giao dịch có cấu trúc chặt chẽ (người dùng, đơn hàng, chi tiết đơn hàng, tồn kho chi nhánh) và quản lý hình ảnh sản phẩm đa góc được giải quyết bằng hệ quản trị cơ sở dữ liệu quan hệ **MySQL 8** thông qua ánh xạ đối tượng--quan hệ Hibernate/JPA \cite{mysql2024}.
+
+Các phương án thay thế cho tầng lưu trữ gồm **PostgreSQL**, các hệ quản trị NoSQL (**MongoDB**), và lưu trữ tệp ảnh qua dịch vụ đám mây (**Amazon S3 / Cloudinary**). MongoDB linh hoạt với dữ liệu phi cấu trúc nhưng không tối ưu bằng cơ sở dữ liệu quan hệ trong việc ràng buộc toàn vẹn tham chiếu và xử lý giao dịch đa bảng (ACID) giữa đơn hàng và tồn kho. PostgreSQL có tính năng tương đương MySQL nhưng MySQL 8 phổ biến hơn trong môi trường triển khai XAMPP/MariaDB tại địa phương và tương thích trực tiếp với cấu hình mặc định của hệ thống. Đối với ảnh sản phẩm, việc lưu trữ trên Amazon S3 đòi hỏi chi phí vận hành và phụ thuộc dịch vụ bên thứ ba, trong khi lưu trữ dạng **BLOB** trực tiếp trong MySQL kết hợp đường dẫn tệp cục bộ giúp đảm bảo tính toàn vẹn dữ liệu khi sao lưu và phục hồi cơ sở dữ liệu trên một gói triển khai thống nhất.
+
+\section{Cơ chế bảo mật, xác thực và phân quyền}
+\label{section:3.4}
+
+Để khắc phục lỗ hổng bảo mật và đáp ứng yêu cầu phân quyền truy cập cho ba nhóm đối tượng (Quản trị viên, Nhân viên, Khách hàng) đã nêu ở Chương 2, đồ án sử dụng **Spring Security 6** kết hợp chuẩn **JSON Web Token (JWT)** theo mô hình xác thực không trạng thái (stateless) và kiểm soát truy cập theo vai trò (RBAC) \cite{rfc7519, sandhu1996}.
+
+Các cơ chế xác thực thay thế bao gồm **Session-based Authentication** (lưu phiên trên bộ nhớ máy chủ) và **OAuth 2.0 / OpenID Connect** ủy quyền hoàn toàn qua bên thứ ba. Xác thực dựa trên Session đòi hỏi máy chủ phải duy trì trạng thái phiên làm việc cho từng người dùng, gây tốn bộ nhớ và khó mở rộng theo chiều ngang khi triển khai nhiều thực thể dịch vụ. OAuth 2.0 bên thứ ba phù hợp cho đăng nhập xã hội nhưng làm tăng sự phụ thuộc vào nhà cung cấp ngoài cho các tài khoản quản trị nội bộ.
+
+Cơ chế JWT kết hợp Spring Security 6 được lựa chọn vì mỗi token chứa thông tin định danh và danh sách vai trò được ký số bằng thuật toán HMAC-SHA, cho phép tầng lọc bảo mật (\texttt{JwtFilter}) xác minh quyền truy cập độc lập trên từng yêu cầu HTTP mà không cần lưu trạng thái trên máy chủ. Đồng thời, mật khẩu người dùng được băm một chiều bằng thuật toán **BCrypt** nhằm chống tấn công từ điển và rò rỉ dữ liệu \cite{springsecurity2024}.
+
+\section{Điều phối chi nhánh theo khoảng cách địa lý và thanh toán trực tuyến}
+\label{section:3.5}
+
+Nhằm giải quyết bài toán tự động lựa chọn chi nhánh giao hàng gần nhất có đủ tồn kho cho toàn bộ giỏ hàng, đồ án kết hợp dịch vụ chuẩn hóa tọa độ **OpenStreetMap Nominatim** và **công thức Haversine** để tính khoảng cách hình cầu giữa tọa độ khách hàng và từng chi nhánh \cite{sinnott1984}. Phương án thay thế là sử dụng **Google Maps Distance Matrix API** để tính khoảng cách theo lộ trình giao thông thực tế; tuy nhiên dịch vụ này phát sinh chi phí cao theo lượt gọi API. Công thức Haversine kết hợp OpenStreetMap Nominatim được lựa chọn vì hoàn toàn miễn phí, cho độ chính xác cao ở phạm vi nội thành với chi phí tính toán không đáng kể ($O(1)$ cho mỗi chi nhánh), đáp ứng tốt yêu cầu thời gian thực khi kiểm tra giỏ hàng.
+
+Đối với nghiệp vụ thanh toán không dùng tiền mặt, hệ thống tích hợp chuẩn **VietQR** (theo tiêu chuẩn thanh toán nhanh liên ngân hàng NAPAS 247) thay cho các cổng thanh toán thu phí giao dịch cao như PayPal hay Stripe, giúp người dùng tại Việt Nam thực hiện chuyển khoản nhanh chóng qua ứng dụng ngân hàng với chi phí tích hợp tối thiểu.
+
+\section{Trợ lý AI và hệ thống gợi ý sản phẩm đa tầng}
+\label{section:3.6}
+
+Để giải quyết nhu cầu tư vấn kích cỡ, phối đồ tự động đã nêu ở Chương 2, đồ án tích hợp mô hình ngôn ngữ lớn **Google Gemini 2.0 Flash** thông qua REST API theo kỹ thuật tiêm ngữ cảnh (Prompt Context Injection) từ danh mục sản phẩm thực tế \cite{gemini2024}. Phương án thay thế gồm xây dựng chatbot dựa trên **tập luật cố định (Rule-based / Rasa)** hoặc tự huấn luyện mô hình ngôn ngữ mã nguồn mở (như Llama). Chatbot dựa trên tập luật thiếu khả năng hiểu ngôn ngữ tự nhiên đa dạng, trong khi việc tự vận hành mô hình lớn đòi hỏi hạ tầng GPU đắt đỏ. Gemini 2.0 Flash được lựa chọn nhờ tốc độ phản hồi nhanh, hỗ trợ tốt tiếng Việt và dễ dàng tích hợp qua API với chi phí thấp.
+
+Đối với bài toán cá nhân hóa sản phẩm, đồ án xây dựng **hệ thống gợi ý đa tầng (Hybrid Recommendation System)** kết hợp phương pháp **lọc cộng tác dựa trên mục hàng (Item-based Collaborative Filtering)** và **lọc dựa trên nội dung (Content-based Filtering)** \cite{ricci2015, sarwar2001}. Thay vì sử dụng các mô hình học sâu phức tạp (như Neural Collaborative Filtering) vốn đòi hỏi tập dữ liệu lớn và gặp vấn đề khởi động lạnh (cold-start) với người dùng mới, kiến trúc gợi ý 4 tầng được thiết kế như sau:
+\begin{enumerate}
+    \item \textbf{Tầng 1 -- Lịch sử mua hàng:} Với tài khoản đã có giao dịch, hệ thống tính điểm từ tần suất danh mục đã mua, độ tương đồng mức giá và điểm đồng xuất hiện (co-purchase) từ các đơn hàng của người dùng khác.
+    \item \textbf{Tầng 2 -- Lịch sử xem:} Với tài khoản chưa có đơn hàng hoặc khách vãng lai, hệ thống khai thác nhật ký xem sản phẩm (lưu đồng thời trong bảng \texttt{product\_view\_logs} và \texttt{localStorage}) để suy diễn sở thích danh mục và tầm giá.
+    \item \textbf{Tầng 3 -- Sản phẩm đang xem:} Khi chưa có lịch sử mua hoặc xem, hệ thống gợi ý dựa trên độ tương đồng danh mục, từ khóa tên và giá của sản phẩm hiện tại.
+    \item \textbf{Tầng 4 -- Phổ biến:} Khi không có tín hiệu cá nhân hóa nào (trang chủ với người dùng mới), hệ thống đề xuất các sản phẩm bán chạy nhất.
+\end{enumerate}
+Cách tiếp cận này giải quyết triệt để vấn đề cold-start mà vẫn đảm bảo độ trễ phản hồi thấp và khả năng giải thích rõ ràng nguồn gốc gợi ý cho người dùng.
+
+\section*{Kết chương}
+
+Chương này đã hệ thống hóa và phân tích các nền tảng lý thuyết cùng công nghệ cốt lõi được sử dụng trong đồ án, bao gồm kiến trúc phân tách Spring Boot và React/TypeScript, cơ sở dữ liệu MySQL 8, bảo mật JWT/RBAC, định tuyến chi nhánh bằng công thức Haversine, trợ lý AI Google Gemini 2.0 Flash và hệ thống gợi ý đa tầng. Đối với từng bài toán từ Chương 2, các phương án thay thế đều được đặt lên bàn cân so sánh để chứng minh tính phù hợp của lựa chọn kỹ thuật hiện tại về mặt hiệu năng, chi phí và khả năng mở rộng. Những nền tảng và thuật toán này là cơ sở trực tiếp để thiết kế kiến trúc tổng thể, lược đồ cơ sở dữ liệu và các luồng xử lý chi tiết trong Chương 4.
+
+\begin{thebibliography}{99}
+
+\bibitem{fielding2000}
+R. T. Fielding, ``Architectural Styles and the Design of Network-based Software Architectures,'' Ph.D. dissertation, University of California, Irvine, 2000.
+
+\bibitem{springboot2024}
+VMware, ``Spring Boot Reference Documentation (Version 3.4.3),'' 2024. [Online]. Available: \url{https://docs.spring.io/spring-boot/}.
+
+\bibitem{springsecurity2024}
+VMware, ``Spring Security Reference Documentation (Version 6),'' 2024. [Online]. Available: \url{https://docs.spring.io/spring-security/reference/}.
+
+\bibitem{react2024}
+Meta Platforms, Inc., ``React: The Library for Web and Native User Interfaces,'' 2024. [Online]. Available: \url{https://react.dev/}.
+
+\bibitem{typescript2024}
+Microsoft Corporation, ``TypeScript Documentation,'' 2024. [Online]. Available: \url{https://www.typescriptlang.org/docs/}.
+
+\bibitem{mysql2024}
+Oracle Corporation, ``MySQL 8.0 Reference Manual,'' 2024. [Online]. Available: \url{https://dev.mysql.com/doc/refman/8.0/en/}.
+
+\bibitem{rfc7519}
+M. Jones, J. Bradley, and N. Sakimura, ``JSON Web Token (JWT),'' Internet Engineering Task Force (IETF), RFC 7519, May 2015.
+
+\bibitem{sandhu1996}
+R. S. Sandhu, E. J. Coyne, H. L. Feinstein, and C. E. Youman, ``Role-Based Access Control Models,'' \textit{Computer}, vol. 29, no. 2, pp. 38--47, Feb. 1996.
+
+\bibitem{sinnott1984}
+R. W. Sinnott, ``Virtues of the Haversine,'' \textit{Sky and Telescope}, vol. 68, no. 2, p. 159, 1984.
+
+\bibitem{gemini2024}
+Google DeepMind, ``Gemini API Documentation: Gemini 2.0 Flash,'' 2024. [Online]. Available: \url{https://ai.google.dev/docs}.
+
+\bibitem{ricci2015}
+F. Ricci, L. Rokach, and B. Shapira, \textit{Recommender Systems Handbook}, 2nd ed. Boston, MA, USA: Springer, 2015.
+
+\bibitem{sarwar2001}
+B. Sarwar, G. Karypis, J. Konstan, and J. Riedl, ``Item-based collaborative filtering recommendation algorithms,'' in \textit{Proc. 10th Int. Conf. World Wide Web (WWW)}, Hong Kong, 2001, pp. 285--295.
+
+\end{thebibliography}
+
+\end{document}
