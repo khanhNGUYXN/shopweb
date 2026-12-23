@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './ChatbotAssistant.css';
 import ReactMarkdown from 'react-markdown';
@@ -12,10 +13,20 @@ import mess from '../asset/image/messenger.png';
 
 const BACKEND_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
 
+interface SuggestedProduct {
+    id: number;
+    name: string;
+    price: number;
+    thumbnail: string;
+    categoryName?: string;
+}
+
 interface Message {
     text: string;
     sender: 'user' | 'ai';
     error?: boolean;
+    imagePreview?: string;
+    products?: SuggestedProduct[];
 }
 
 /** Lấy thông tin user đang login từ localStorage (JWT decode) */
@@ -45,13 +56,35 @@ function getOrCreateSessionId(): string {
     return sessionId;
 }
 
+/** Nhận diện yêu cầu tìm kiếm cơ bản (không cần gọi Gemini API) */
+function extractSearchKeyword(text: string): string | null {
+    const trimmed = text.trim();
+    const match = trimmed.match(
+        /^(?:tìm\s*kiếm|tìm\s*giúp\s*(?:mình|tôi|em)|tìm\s*cho\s*(?:mình|tôi|em)|tìm|kiếm|search|find)\s+(.+)/i
+    );
+    if (!match) return null;
+    const cleaned = match[1]
+        .replace(/\s+(?:giúp\s*(?:mình|tôi|em)|cho\s*(?:mình|tôi|em)|nhé|nha|ạ|đi|với)$/i, '')
+        .replace(/[.?!]+$/, '')
+        .trim();
+    return cleaned.length >= 2 ? cleaned : null;
+}
+
 function ChatbotAssistant() {
+    const location = useLocation();
+    const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<Message[]>([]);
     const [inputText, setInputText] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [selectedImage, setSelectedImage] = useState<{ base64: string; mimeType: string; preview: string } | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
     const sessionId = useRef<string>(getOrCreateSessionId());
+
+    // Lấy productId nếu user đang ở trang chi tiết sản phẩm /product/:id
+    const productMatch = location.pathname.match(/^\/product\/(\d+)/);
+    const viewingProductId = productMatch ? Number(productMatch[1]) : null;
 
     /** Tin nhắn chào mừng khi mở chat lần đầu */
     useEffect(() => {
@@ -90,13 +123,32 @@ function ChatbotAssistant() {
         setInputText(event.target.value);
     };
 
-    const handleSendMessage = async () => {
-        if (!inputText.trim() || isLoading) return;
+    const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = reader.result as string;
+            const [header, base64] = dataUrl.split(',');
+            const mimeMatch = header.match(/data:(.*);base64/);
+            const mimeType = mimeMatch ? mimeMatch[1] : (file.type || 'image/jpeg');
+            setSelectedImage({ base64, mimeType, preview: dataUrl });
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+    };
 
-        const userMessage: Message = { text: inputText, sender: 'user' };
+    const sendToChatbotApi = async (
+        promptText: string,
+        displayText?: string,
+        image?: { base64: string; mimeType: string; preview: string } | null
+    ) => {
+        const userMessage: Message = {
+            text: displayText || promptText,
+            sender: 'user',
+            imagePreview: image?.preview,
+        };
         setMessages((prev) => [...prev, userMessage]);
-        const currentInput = inputText;
-        setInputText('');
         setIsLoading(true);
 
         try {
@@ -104,13 +156,16 @@ function ChatbotAssistant() {
 
             const response = await axios.post(`${BACKEND_URL}/api/v1/chatbot/chat`, {
                 sessionId: sessionId.current,
-                message: currentInput,
+                message: promptText,
                 userId: userId,
                 username: username,
+                imageBase64: image?.base64 || null,
+                imageMimeType: image?.mimeType || null,
             });
 
             const aiText = response.data?.reply || 'Xin lỗi, tôi không nhận được phản hồi.';
-            setMessages((prev) => [...prev, { text: aiText, sender: 'ai' }]);
+            const products: SuggestedProduct[] = response.data?.products || [];
+            setMessages((prev) => [...prev, { text: aiText, sender: 'ai', products }]);
 
         } catch (error) {
             console.error('Lỗi gọi chatbot API:', error);
@@ -125,6 +180,54 @@ function ChatbotAssistant() {
         } finally {
             setIsLoading(false);
         }
+    };
+
+    const handleSendMessage = async () => {
+        if ((!inputText.trim() && !selectedImage) || isLoading) return;
+
+        const currentInput = inputText.trim() || (selectedImage ? 'Tìm sản phẩm tương tự ảnh này giúp mình' : '');
+        const currentImage = selectedImage;
+        setInputText('');
+        setSelectedImage(null);
+
+        // Xử lý tìm kiếm cơ bản không cần gọi Gemini API (khi không đính kèm ảnh)
+        if (!currentImage) {
+            const keyword = extractSearchKeyword(currentInput);
+            if (keyword) {
+                setMessages((prev) => [
+                    ...prev,
+                    { text: currentInput, sender: 'user' },
+                    {
+                        text: `🔎 Đang tìm kiếm sản phẩm với từ khóa **"${keyword}"** và chuyển bạn đến trang kết quả...`,
+                        sender: 'ai',
+                    },
+                ]);
+                navigate(`/search?q=${encodeURIComponent(keyword)}`);
+                return;
+            }
+        }
+
+        await sendToChatbotApi(currentInput, currentInput, currentImage);
+    };
+
+    /** Gợi ý phối đồ với sản phẩm đang xem ở trang /product/:id */
+    const handleStyleCurrentProduct = async () => {
+        if (!viewingProductId || isLoading) return;
+
+        let productDesc = `sản phẩm ID #${viewingProductId}`;
+        try {
+            const res = await axios.get(`${BACKEND_URL}/products/${viewingProductId}`);
+            const p = res.data?.data || res.data;
+            if (p?.name) {
+                const cat = p.category?.name ? ` (danh mục: ${p.category.name})` : '';
+                productDesc = `**${p.name}**${cat}`;
+            }
+        } catch {
+            // Fallback dùng productId nếu không lấy được thông tin chi tiết
+        }
+
+        const promptText = `Hãy gợi ý cách phối đồ (outfit) đẹp và phù hợp với sản phẩm tôi đang xem: ${productDesc}. Đề xuất thêm các sản phẩm phối kèm có trong cửa hàng.`;
+        await sendToChatbotApi(promptText, `👗 Phối đồ với sản phẩm tôi đang xem (${productDesc.replace(/\*\*/g, '')})`);
     };
 
     // Auto scroll xuống cuối khi có tin nhắn mới
@@ -156,9 +259,34 @@ function ChatbotAssistant() {
                     <div className="chatbot-messages" ref={chatContainerRef}>
                         {messages.map((msg, index) => (
                             <div key={index} className={`message ${msg.sender} ${msg.error ? 'error' : ''}`}>
+                                {msg.imagePreview && (
+                                    <img src={msg.imagePreview} alt="Uploaded" className="chat-msg-image" />
+                                )}
                                 {msg.sender === 'ai'
                                     ? <ReactMarkdown>{msg.text}</ReactMarkdown>
                                     : msg.text}
+                                {msg.sender === 'ai' && msg.products && msg.products.length > 0 && (
+                                    <div className="chatbot-product-cards">
+                                        {msg.products.map((p) => (
+                                            <Link
+                                                key={p.id}
+                                                to={`/product/${p.id}`}
+                                                className="chatbot-product-card"
+                                            >
+                                                <img
+                                                    src={p.thumbnail?.startsWith('http') ? p.thumbnail : `${BACKEND_URL}${p.thumbnail}`}
+                                                    alt={p.name}
+                                                />
+                                                <div className="chatbot-product-card-info">
+                                                    <span className="chatbot-product-card-name">{p.name}</span>
+                                                    <span className="chatbot-product-card-price">
+                                                        {p.price.toLocaleString('vi-VN')}₫
+                                                    </span>
+                                                </div>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         ))}
 
@@ -171,10 +299,23 @@ function ChatbotAssistant() {
                         )}
                     </div>
 
+                    {/* Nút phối đồ nhanh khi đang xem trang chi tiết sản phẩm */}
+                    {viewingProductId && !isLoading && (
+                        <div className="chatbot-context-bar">
+                            <button
+                                type="button"
+                                className="chatbot-style-btn"
+                                onClick={handleStyleCurrentProduct}
+                            >
+                                👗 Phối đồ với sản phẩm tôi đang xem
+                            </button>
+                        </div>
+                    )}
+
                     {/* Quick suggestions */}
                     {messages.length <= 1 && !isLoading && (
                         <div className="chatbot-suggestions">
-                            {['Địa chỉ 2 cơ sở', 'Tìm cửa hàng gần tôi', 'Chọn size', 'Chính sách đổi trả', 'Gợi ý phối đồ'].map((s) => (
+                            {['Địa chỉ 2 cơ sở', 'Tìm áo thun', 'Chọn size', 'Chính sách đổi trả', 'Gợi ý phối đồ'].map((s) => (
                                 <button key={s} className="suggestion-chip"
                                     onClick={() => { setInputText(s); }}>
                                     {s}
@@ -183,16 +324,47 @@ function ChatbotAssistant() {
                         </div>
                     )}
 
+                    {selectedImage && (
+                        <div className="chatbot-image-preview">
+                            <img src={selectedImage.preview} alt="Preview" />
+                            <span>Ảnh tìm kiếm (Visual Search)</span>
+                            <button
+                                type="button"
+                                className="chatbot-remove-img"
+                                onClick={() => setSelectedImage(null)}
+                                title="Xóa ảnh"
+                            >
+                                &times;
+                            </button>
+                        </div>
+                    )}
+
                     <div className="chatbot-input">
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={handleImageSelect}
+                        />
+                        <button
+                            type="button"
+                            className="chatbot-upload-btn"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={isLoading}
+                            title="Tìm sản phẩm bằng hình ảnh (Visual Search)"
+                        >
+                            📷
+                        </button>
                         <input
                             type="text"
                             value={inputText}
                             onChange={handleInputChange}
-                            placeholder="Nhập câu hỏi của bạn..."
+                            placeholder={selectedImage ? 'Mô tả thêm (tuỳ chọn)...' : 'Nhập câu hỏi của bạn...'}
                             onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                             disabled={isLoading}
                         />
-                        <button onClick={handleSendMessage} disabled={isLoading || !inputText.trim()}>
+                        <button onClick={handleSendMessage} disabled={isLoading || (!inputText.trim() && !selectedImage)}>
                             Gửi
                         </button>
                     </div>

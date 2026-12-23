@@ -1,6 +1,6 @@
 // src/components/products/ProductList.tsx
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import './ProductList.css';
 
@@ -38,6 +38,8 @@ interface ProductPage {
 
 const ProductList: React.FC = () => {
   const { category } = useParams<{ category: string }>();
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q')?.trim() || '';
 
   const [products, setProducts] = useState<Product[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
@@ -50,14 +52,18 @@ const ProductList: React.FC = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [category]);
+  }, [category, searchQuery]);
 
   useEffect(() => {
     setLoading(true);
+    setError('');
     let apiUrl = '';
     let params: any = { page: currentPage - 1, size: productsPerPage };
 
-    if (category && category.toLowerCase() === 'all') {
+    if (searchQuery) {
+      apiUrl = 'http://localhost:8080/products/search';
+      params.name = searchQuery;
+    } else if (category && category.toLowerCase() === 'all') {
       apiUrl = 'http://localhost:8080/products/all';
     } else {
       apiUrl = 'http://localhost:8080/products/category';
@@ -83,7 +89,7 @@ const ProductList: React.FC = () => {
           setLoading(false);
         }
       });
-  }, [category, currentPage, productsPerPage]);
+  }, [category, searchQuery, currentPage, productsPerPage]);
 
   const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSortOption(e.target.value);

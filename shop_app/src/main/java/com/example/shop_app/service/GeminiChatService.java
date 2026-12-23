@@ -2,10 +2,15 @@ package com.example.shop_app.service;
 
 import com.example.shop_app.dto.chatbot.ChatRequest;
 import com.example.shop_app.dto.chatbot.ChatResponse;
+import com.example.shop_app.dto.chatbot.ProductSuggestionDto;
 import com.example.shop_app.entity.ChatLog;
 import com.example.shop_app.entity.ChatSession;
+import com.example.shop_app.entity.Product;
+import com.example.shop_app.entity.ProductReview;
 import com.example.shop_app.repository.ChatLogRepository;
 import com.example.shop_app.repository.ChatSessionRepository;
+import com.example.shop_app.repository.ProductRepository;
+import com.example.shop_app.repository.ReviewRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +22,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +31,8 @@ public class GeminiChatService {
 
     private final ChatSessionRepository sessionRepository;
     private final ChatLogRepository chatLogRepository;
+    private final ProductRepository productRepository;
+    private final ReviewRepository reviewRepository;
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
 
@@ -81,17 +89,28 @@ public class GeminiChatService {
             - Thân thiện, chu đáo, lịch sự, dùng tiếng Việt tự nhiên và emoji phù hợp.
             - Trả lời rõ ràng, nêu địa chỉ cụ thể của cơ sở khi khách hỏi về cửa hàng hoặc vị trí mua sắm.
             - Gợi ý khách ghé cơ sở thuận tiện nhất hoặc đặt online để nhận giao từ cơ sở gần nhất.
+            
+            🔎 **GỢI Ý SẢN PHẨM THỰC TẾ (AI STYLIST & VISUAL SEARCH):**
+            - Khi khách hỏi tìm sản phẩm, gợi ý phối đồ (outfit), hoặc gửi ảnh trang phục để tìm mẫu tương tự, ở DÒNG CUỐI CÙNG của câu trả lời hãy thêm đúng định dạng:
+              `SEARCH_KEYWORDS: từ khóa 1, từ khóa 2`
+              (từ khóa tiếng Anh hoặc tiếng Việt ngắn gọn loại sản phẩm/màu sắc phù hợp với catalog áo thun, sơ mi, polo, quần, shirt, tshirt, jeans, trousers, jacket...).
+            - Nếu câu hỏi chỉ là chào hỏi hoặc hỏi địa chỉ/chính sách thì KHÔNG cần dòng `SEARCH_KEYWORDS:`.
             """;
 
     /**
-     * Xử lý tin nhắn chat từ user, gọi Gemini API và lưu log.
+     * Xử lý tin nhắn chat từ user (hỗ trợ cả ảnh Visual Search), gọi Gemini API và lưu log.
      */
     public ChatResponse chat(ChatRequest request) {
         // 1. Tìm hoặc tạo session
         ChatSession session = getOrCreateSession(request);
 
+        boolean hasImage = request.getImageBase64() != null && !request.getImageBase64().isBlank();
+        String userText = (request.getMessage() != null && !request.getMessage().isBlank())
+                ? request.getMessage()
+                : (hasImage ? "Hãy phân tích trang phục trong ảnh này và gợi ý các sản phẩm tương tự trong cửa hàng." : "");
+
         // 2. Lưu tin nhắn của user
-        saveChatLog(session, "user", request.getMessage());
+        saveChatLog(session, "user", hasImage ? "[Đã gửi ảnh] " + userText : userText);
 
         // 3. Lấy lịch sử conversation (tối đa 10 tin gần nhất để tránh vượt token limit)
         List<ChatLog> history = chatLogRepository.findBySession_SessionIdOrderByCreatedAtAsc(session.getSessionId());
@@ -99,8 +118,13 @@ public class GeminiChatService {
         List<ChatLog> recentHistory = history.subList(historyStart, history.size());
 
         try {
-            // 4. Build request body cho Gemini API
-            Map<String, Object> requestBody = buildGeminiRequest(recentHistory, request.getMessage());
+            // 4. Build request body cho Gemini API (kèm ảnh nếu có)
+            Map<String, Object> requestBody = buildGeminiRequest(
+                    recentHistory,
+                    userText,
+                    request.getImageBase64(),
+                    request.getImageMimeType()
+            );
 
             // 5. Gọi Gemini API
             HttpHeaders headers = new HttpHeaders();
@@ -110,8 +134,10 @@ public class GeminiChatService {
             String url = geminiApiUrl + "?key=" + geminiApiKey;
             ResponseEntity<String> response = restTemplate.postForEntity(url, httpEntity, String.class);
 
-            // 6. Parse response
-            String aiReply = parseGeminiResponse(response.getBody());
+            // 6. Parse response & tách SEARCH_KEYWORDS nếu có
+            String rawReply = parseGeminiResponse(response.getBody());
+            List<ProductSuggestionDto> suggestedProducts = extractAndSearchProducts(rawReply);
+            String aiReply = stripSearchKeywordsLine(rawReply);
 
             // 7. Lưu phản hồi của AI
             saveChatLog(session, "ai", aiReply);
@@ -120,6 +146,7 @@ public class GeminiChatService {
                     .reply(aiReply)
                     .sessionId(session.getSessionId())
                     .error(false)
+                    .products(suggestedProducts)
                     .build();
 
         } catch (Exception e) {
@@ -132,6 +159,53 @@ public class GeminiChatService {
                     .error(true)
                     .errorMessage(e.getMessage())
                     .build();
+        }
+    }
+
+    /**
+     * Dùng Gemini AI tóm tắt ngắn gọn ưu/nhược điểm từ các đánh giá của một sản phẩm.
+     */
+    public String summarizeReviews(Integer productId) {
+        List<ProductReview> reviews = reviewRepository.findByProductIdOrderByCreatedAtDesc(productId);
+        if (reviews == null || reviews.isEmpty()) {
+            return "Sản phẩm này chưa có đánh giá nào để tóm tắt.";
+        }
+
+        StringBuilder reviewText = new StringBuilder();
+        int limit = Math.min(reviews.size(), 30);
+        for (int i = 0; i < limit; i++) {
+            ProductReview r = reviews.get(i);
+            reviewText.append("- (").append(r.getRating()).append("/5 sao): ")
+                    .append(r.getComment() == null ? "" : r.getComment().trim())
+                    .append("\n");
+        }
+
+        String prompt = "Hãy tóm tắt ngắn gọn (3-4 gạch đầu dòng bằng tiếng Việt, súc tích, khách quan) "
+                + "các đánh giá của khách hàng dưới đây về sản phẩm thời trang nam. "
+                + "Nêu rõ điểm mạnh, điểm cần lưu ý (nếu có) và cảm nhận chung:\n\n"
+                + reviewText;
+
+        try {
+            Map<String, Object> requestBody = new HashMap<>();
+            requestBody.put("contents", List.of(Map.of(
+                    "role", "user",
+                    "parts", List.of(Map.of("text", prompt))
+            )));
+            requestBody.put("generationConfig", Map.of(
+                    "temperature", 0.4,
+                    "maxOutputTokens", 512
+            ));
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, Object>> httpEntity = new HttpEntity<>(requestBody, headers);
+
+            String url = geminiApiUrl + "?key=" + geminiApiKey;
+            ResponseEntity<String> response = restTemplate.postForEntity(url, httpEntity, String.class);
+            return parseGeminiResponse(response.getBody());
+        } catch (Exception e) {
+            log.error("Lỗi khi tóm tắt đánh giá sản phẩm {}: {}", productId, e.getMessage(), e);
+            throw new RuntimeException("Không thể tóm tắt đánh giá lúc này. Vui lòng thử lại sau.");
         }
     }
 
@@ -185,8 +259,13 @@ public class GeminiChatService {
     /**
      * Build request body cho Gemini API theo format multi-turn conversation.
      * System prompt được đưa vào dưới dạng "model" turn đầu tiên.
+     * Hỗ trợ đính kèm ảnh (inline_data) cho Visual Search.
      */
-    private Map<String, Object> buildGeminiRequest(List<ChatLog> history, String currentMessage) {
+    private Map<String, Object> buildGeminiRequest(
+            List<ChatLog> history,
+            String currentMessage,
+            String imageBase64,
+            String imageMimeType) {
         List<Map<String, Object>> contents = new ArrayList<>();
 
         // System instruction (cách tốt nhất với Gemini)
@@ -201,23 +280,36 @@ public class GeminiChatService {
         modelAck.put("parts", List.of(Map.of("text", "Tôi hiểu. Tôi là trợ lý AI của QuantayShop, sẵn sàng hỗ trợ bạn!")));
         contents.add(modelAck);
 
-        // Thêm lịch sử hội thoại
-        for (ChatLog log : history) {
+        boolean hasImage = imageBase64 != null && !imageBase64.isBlank();
+
+        // Thêm lịch sử hội thoại (bỏ qua tin cuối cùng nếu có ảnh để gửi lại kèm inline_data)
+        int endIdx = hasImage && !history.isEmpty() ? history.size() - 1 : history.size();
+        for (int i = 0; i < endIdx; i++) {
+            ChatLog logEntry = history.get(i);
             Map<String, Object> turn = new HashMap<>();
-            turn.put("role", log.getSender().equals("user") ? "user" : "model");
-            turn.put("parts", List.of(Map.of("text", log.getMessage())));
+            turn.put("role", logEntry.getSender().equals("user") ? "user" : "model");
+            turn.put("parts", List.of(Map.of("text", logEntry.getMessage())));
             contents.add(turn);
         }
 
-        // Nếu tin nhắn hiện tại chưa được thêm (tránh duplicate)
-        boolean lastIsCurrentMessage = !history.isEmpty() &&
+        // Nếu có ảnh hoặc tin nhắn hiện tại chưa được thêm
+        boolean lastIsCurrentMessage = !hasImage && !history.isEmpty() &&
                 history.get(history.size() - 1).getSender().equals("user") &&
                 history.get(history.size() - 1).getMessage().equals(currentMessage);
 
-        if (!lastIsCurrentMessage) {
+        if (!lastIsCurrentMessage || hasImage) {
+            List<Map<String, Object>> parts = new ArrayList<>();
+            parts.add(Map.of("text", currentMessage));
+            if (hasImage) {
+                String mime = (imageMimeType != null && !imageMimeType.isBlank()) ? imageMimeType : "image/jpeg";
+                parts.add(Map.of("inline_data", Map.of(
+                        "mime_type", mime,
+                        "data", imageBase64
+                )));
+            }
             Map<String, Object> currentTurn = new HashMap<>();
             currentTurn.put("role", "user");
-            currentTurn.put("parts", List.of(Map.of("text", currentMessage)));
+            currentTurn.put("parts", parts);
             contents.add(currentTurn);
         }
 
@@ -232,6 +324,64 @@ public class GeminiChatService {
         body.put("generationConfig", generationConfig);
 
         return body;
+    }
+
+    /**
+     * Tách dòng SEARCH_KEYWORDS: ... từ phản hồi Gemini và tìm tối đa 4 sản phẩm trong DB.
+     */
+    private List<ProductSuggestionDto> extractAndSearchProducts(String rawReply) {
+        if (rawReply == null || !rawReply.contains("SEARCH_KEYWORDS:")) {
+            return Collections.emptyList();
+        }
+        String[] lines = rawReply.split("\\r?\\n");
+        String keywordLine = null;
+        for (int i = lines.length - 1; i >= 0; i--) {
+            String trimmed = lines[i].trim();
+            if (trimmed.toUpperCase().startsWith("SEARCH_KEYWORDS:")) {
+                keywordLine = trimmed.substring("SEARCH_KEYWORDS:".length()).trim();
+                break;
+            }
+        }
+        if (keywordLine == null || keywordLine.isBlank()) {
+            return Collections.emptyList();
+        }
+
+        Set<Integer> seenIds = new LinkedHashSet<>();
+        List<Product> matched = new ArrayList<>();
+        String[] keywords = keywordLine.split(",");
+        for (String kw : keywords) {
+            String clean = kw.trim();
+            if (clean.length() < 2) continue;
+            List<Product> found = productRepository.findByNameContainingIgnoreCase(clean);
+            if (found.isEmpty()) {
+                found = productRepository.findByCategoryNameIgnoreCase(clean);
+            }
+            for (Product p : found) {
+                if (seenIds.add(p.getId())) {
+                    matched.add(p);
+                    if (matched.size() >= 4) break;
+                }
+            }
+            if (matched.size() >= 4) break;
+        }
+
+        return matched.stream()
+                .map(p -> ProductSuggestionDto.builder()
+                        .id(p.getId())
+                        .name(p.getName())
+                        .price(p.getPrice() != null ? p.getPrice().doubleValue() : null)
+                        .thumbnail(p.getThumbnail())
+                        .categoryName(p.getCategory() != null ? p.getCategory().getName() : null)
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    private String stripSearchKeywordsLine(String rawReply) {
+        if (rawReply == null) return "";
+        return Arrays.stream(rawReply.split("\\r?\\n"))
+                .filter(line -> !line.trim().toUpperCase().startsWith("SEARCH_KEYWORDS:"))
+                .collect(Collectors.joining("\n"))
+                .trim();
     }
 
     private String parseGeminiResponse(String responseBody) throws Exception {

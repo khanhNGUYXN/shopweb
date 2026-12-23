@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import './CategoryPage.css';
 import ProductList from '../product/ProductList';
 
@@ -15,15 +15,19 @@ const categoryMap: Record<string, string> = {
 const CategoryPage: React.FC = () => {
   // Lấy tham số "category" từ URL (ví dụ: aokhoac, aothun, ...)
   const { category } = useParams<{ category: string }>();
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q')?.trim() || '';
 
   // Lấy tên danh mục hiển thị từ mapping, nếu không có thì hiển thị nguyên tham số
-  const categoryName = categoryMap[category?.toLowerCase() || ''] || category;
+  const categoryName = searchQuery
+    ? `Tìm kiếm: "${searchQuery}"`
+    : (categoryMap[category?.toLowerCase() || ''] || category);
 
   return (
     <div className="category-page">
       {/* Breadcrumb */}
       <div className="breadcrumb">
-        <span>Trang chủ</span> <span>Danh mục</span> / <strong>{categoryName}</strong>
+        <span>Trang chủ</span> <span>{searchQuery ? 'Tìm kiếm' : 'Danh mục'}</span> / <strong>{categoryName}</strong>
       </div>
       <div className="product_list">
         <h1>{categoryName}</h1>

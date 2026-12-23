@@ -5,6 +5,7 @@ import com.example.shop_app.exceptions.ResourceNotFoundException;
 import com.example.shop_app.response.ApiResponse;
 import com.example.shop_app.response.ProductReviewSummaryDto;
 import com.example.shop_app.response.ReviewResponseDto;
+import com.example.shop_app.service.GeminiChatService;
 import com.example.shop_app.service.JwtService;
 import com.example.shop_app.service.ReviewService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,10 +23,12 @@ public class ReviewController {
 
     private final ReviewService reviewService;
     private final JwtService jwtService;
+    private final GeminiChatService geminiChatService;
 
-    public ReviewController(ReviewService reviewService, JwtService jwtService) {
+    public ReviewController(ReviewService reviewService, JwtService jwtService, GeminiChatService geminiChatService) {
         this.reviewService = reviewService;
         this.jwtService = jwtService;
+        this.geminiChatService = geminiChatService;
     }
 
     @PostMapping
@@ -77,6 +80,22 @@ public class ReviewController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(new ApiResponse<>("Lỗi khi tải đánh giá: " + e.getMessage(), null));
+        }
+    }
+
+    /**
+     * GET /api/v1/reviews/product/{productId}/ai-summary
+     * Dùng Gemini AI để tóm tắt ưu/nhược điểm từ danh sách đánh giá sản phẩm.
+     */
+    @GetMapping("/product/{productId}/ai-summary")
+    public ResponseEntity<ApiResponse<String>> getAiReviewSummary(
+            @PathVariable Integer productId) {
+        try {
+            String summary = geminiChatService.summarizeReviews(productId);
+            return ResponseEntity.ok(new ApiResponse<>("Tóm tắt đánh giá bằng AI thành công", summary));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(new ApiResponse<>("Lỗi khi tóm tắt đánh giá: " + e.getMessage(), null));
         }
     }
 }

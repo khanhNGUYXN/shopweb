@@ -1,6 +1,7 @@
 package com.example.shop_app.dto.chatbot;
 
 import lombok.*;
+import java.util.List;
 
 /**
  * Response trả về từ backend sau khi AI xử lý.
@@ -19,4 +20,7 @@ public class ChatResponse {
 
     /** Thông báo lỗi (nếu có) */
     private String errorMessage;
+
+    /** Danh sách sản phẩm gợi ý từ DB (AI Stylist / Visual Search) */
+    private List<ProductSuggestionDto> products;
 }

@@ -1,0 +1,533 @@
+================================================================================
+TÀI LIỆU GIẢI THÍCH CHI TIẾT LUỒNG HOẠT ĐỘNG CỦA TOÀN BỘ API - SHOP_APP
+================================================================================
+Ghi chú:
+- Đường dẫn gốc Backend: G:\shopweb\shop_app\src\main\java\com\example\shop_app\
+- Đường dẫn gốc Frontend: G:\shopweb\client\client\src\
+- Định dạng tham chiếu code: [TênFile: dòng X-Y]
+- Mọi số dòng dưới đây đều được đối chiếu trực tiếp từ mã nguồn hiện tại.
+================================================================================
+
+MỤC LỤC
+1. AuthController (/auth) - Xác thực, JWT, Quên mật khẩu
+2. UserController (/users) - Quản lý người dùng
+3. ProductController (/products, /api/v1/products) - Quản lý & tìm kiếm sản phẩm
+4. CategoryController (/categories) - Quản lý danh mục
+5. ImageProductController (/api/v1/images) - Tải lên/xuống ảnh BLOB
+6. BranchController (/branches, /api/v1/branches) - Chi nhánh & điều phối kho thông minh
+7. OrderController (/orders) - Đặt hàng, hủy đơn, cập nhật trạng thái
+8. PaymentController (/api/v1/payments) - Thanh toán VietQR Sandbox
+9. ReviewController (/api/v1/reviews) - Đánh giá & Tóm tắt đánh giá bằng AI
+10. RecommendationController (/api/v1/recommendations) - Gợi ý sản phẩm cá nhân hóa
+11. ChatbotController (/api/v1/chatbot) - Trợ lý AI, Phối đồ & Visual Search
+12. TestController (/test) - Kiểm thử phân quyền JWT
+
+================================================================================
+1. AUTH CONTROLLER (/auth)
+File: controller/AuthController.java
+================================================================================
+
+1.1. POST /auth/login (Đăng nhập)
+- Bước 1: Nhận LoginRequest (username, password) từ client.
+  [AuthController.java: dòng 36-40]
+- Bước 2: Gọi authService.login(username, password).
+  [AuthController.java: dòng 38]
+- Bước 3: Tìm user theo username trong DB; nếu không có thì ném AppException(USER_NOT_FOUND).
+  [AuthService.java: dòng 38-39]
+- Bước 4: So khớp mật khẩu bằng passwordEncoder.matches(); sai thì ném INCORRECT_PASSWORD.
+  [AuthService.java: dòng 41-43]
+- Bước 5: Kiểm tra user.getActive(); nếu null hoặc false thì ném ACCOUNT_LOCKED.
+  [AuthService.java: dòng 46-48]
+- Bước 6: Thu hồi (revoke=true, expired=true) toàn bộ token cũ chưa thu hồi của user.
+  [AuthService.java: dòng 51-56]
+- Bước 7: Tạo Access Token (hạn 60 phút) và Refresh Token (hạn 7 ngày) bằng jwtService.
+  [AuthService.java: dòng 59-64]
+- Bước 8: Trích xuất jwtId (không lưu nguyên chuỗi JWT) và lưu 2 bản ghi vào bảng tokens.
+  [AuthService.java: dòng 67-72, 97-107]
+- Bước 9: Trả về AuthenticationResponse (accessToken, refreshToken, authenticated=true) bọc trong ApiResponse.
+  [AuthService.java: dòng 74], [AuthController.java: dòng 39]
+
+1.2. POST /auth/logout (Đăng xuất)
+- Bước 1: Đọc header Authorization, cắt tiền tố "Bearer " nếu có.
+  [AuthController.java: dòng 42-44]
+- Bước 2: Gọi authService.logout(jwtToken).
+  [AuthController.java: dòng 46]
+- Bước 3: Trích xuất jwtId từ token, tìm bản ghi trong TokenRepository; không có thì ném TOKEN_NOT_FOUND.
+  [AuthService.java: dòng 110-113]
+- Bước 4: Lấy user gắn với token đó và gọi revokeAllTokens(user) để set revoked=true, expired=true cho mọi token hợp lệ của user.
+  [AuthService.java: dòng 115-118, 78-94]
+- Bước 5: Trả về thông báo "Đăng xuất thành công".
+  [AuthController.java: dòng 47]
+
+1.3. POST /auth/introspect (Kiểm tra token còn hợp lệ không)
+- Bước 1: Kiểm tra request/token rỗng; nếu rỗng trả { valid: false }.
+  [AuthController.java: dòng 50-54]
+- Bước 2: Gọi authService.introspect(token) -> jwtService.validateToken(token).isPresent().
+  [AuthController.java: dòng 56], [AuthService.java: dòng 154-162]
+- Bước 3: Nếu không hợp lệ trả { valid: false }.
+  [AuthController.java: dòng 57-59]
+- Bước 4: Nếu hợp lệ, trích xuất username và roles từ JWT rồi trả { valid: true, username, roles }.
+  [AuthController.java: dòng 61-71]
+
+1.4. POST /auth/clear-sessions (Xóa toàn bộ phiên đăng nhập)
+- Bước 1: Gọi authService.clearAllTokens() -> tokenRepository.deleteAll() (có @Transactional).
+  [AuthController.java: dòng 74-78], [AuthService.java: dòng 164-167]
+
+1.5. POST /auth/refresh-token (Cấp lại Access Token)
+- Bước 1: Lấy accessToken và refreshToken từ body.
+  [AuthController.java: dòng 87-90]
+- Bước 2: Nếu accessToken vẫn hợp lệ (authService.introspect), trả lại nguyên cặp token hiện có.
+  [AuthController.java: dòng 93-95]
+- Bước 3: Nếu accessToken hết hạn nhưng refreshToken hợp lệ, gọi authService.refreshToken(refreshToken).
+  [AuthController.java: dòng 96-103]
+- Bước 4: Trong AuthService, trích xuất jwtId của refreshToken, kiểm tra DB (tồn tại, chưa revoked/expired).
+  [AuthService.java: dòng 121-126]
+- Bước 5: Gọi jwtService.validateToken(refreshToken) để lấy username và tải User từ DB.
+  [AuthService.java: dòng 128-136]
+- Bước 6: Sinh Access Token mới (hạn 60 phút), lưu jwtId vào DB, trả cặp (newAccessToken, refreshToken).
+  [AuthService.java: dòng 142-151]
+- Bước 7: Nếu refreshToken không hợp lệ hoặc bị thu hồi -> trả HTTP 401.
+  [AuthController.java: dòng 104-114]
+
+1.6. POST /auth/forgot-password (Gửi email đặt lại mật khẩu)
+- Bước 1: Nhận query param email và gọi forgotPasswordService.processForgotPassword(email).
+  [AuthController.java: dòng 121-129]
+- Bước 2: Tìm user theo email; nếu tồn tại thì tạo UUID token hết hạn sau 24 giờ và lưu PasswordResetToken.
+  [ForgotPasswordService.java: dòng 34-47]
+- Bước 3: Tạo link http://localhost:3000/reset-password?token=<uuid> và gửi mail qua EmailService.
+  [ForgotPasswordService.java: dòng 50-61]
+- Bước 4: Trả về true/false để controller trả chuỗi thông báo.
+  [ForgotPasswordService.java: dòng 61-65], [AuthController.java: dòng 124-128]
+
+1.7. POST /auth/reset-password (Đặt lại mật khẩu)
+- Bước 1: Nhận query param token và newPassword.
+  [AuthController.java: dòng 134-139]
+- Bước 2: Tìm PasswordResetToken theo UUID; kiểm tra còn hạn (expiryDate > now) và chưa revoked.
+  [ForgotPasswordService.java: dòng 71-76]
+- Bước 3: Mã hóa mật khẩu mới bằng BCrypt, lưu User, đánh dấu token revoked=true.
+  [ForgotPasswordService.java: dòng 77-85]
+- Bước 4: Trả kết quả thành công / thất bại.
+  [ForgotPasswordService.java: dòng 85-89], [AuthController.java: dòng 138]
+
+
+================================================================================
+2. USER CONTROLLER (/users)
+File: controller/UserController.java
+================================================================================
+
+2.1. POST /users/register (Đăng ký tài khoản)
+- Bước 1: Nhận UserRequestDto (user, roleName) và gọi userService.createUser().
+  [UserController.java: dòng 29-33]
+- Bước 2: Kiểm tra trùng username, phoneNumber, email; nếu trùng ném ResourceAlreadyExistsException.
+  [UserService.java: dòng 37-53]
+- Bước 3: Mã hóa mật khẩu bằng passwordEncoder, set active=true, createdAt/updatedAt, lưu User.
+  [UserService.java: dòng 55-62]
+- Bước 4: Tìm Role theo roleName và lưu liên kết UserRole (khóa chính kép UserRoleKey).
+  [UserService.java: dòng 65, 71-85]
+
+2.2. GET /users (Lấy danh sách user - chỉ ADMIN/EMPLOYEE)
+- Bước 1: Kiểm tra quyền @PreAuthorize('ROLE_ADMIN' or 'ROLE_EMPLOYEE').
+  [UserController.java: dòng 36-37]
+- Bước 2: Gọi userService.getAllUsers() -> userRepository.findAll().
+  [UserController.java: dòng 38-40], [UserService.java: dòng 88-90]
+
+2.3. GET /users/{id} (Lấy user theo ID)
+- Bước 1: Gọi userService.getUserById(id) -> trả 200 nếu thấy hoặc 404.
+  [UserController.java: dòng 43-48], [UserService.java: dòng 93-95]
+
+2.4. PUT /users/{id}/info (Cập nhật thông tin cá nhân)
+- Bước 1: Yêu cầu role ADMIN/EMPLOYEE/USER.
+  [UserController.java: dòng 50-56]
+- Bước 2: Kiểm tra phoneNumber/email mới có trùng user khác không; cập nhật full_name, address, DOB, phone, email, updatedAt rồi lưu.
+  [UserService.java: dòng 98-122]
+
+2.5. PUT /users/{id}/password (Đổi mật khẩu)
+- Bước 1: Nhận oldPassword, newPassword, confirmPassword (role ADMIN/EMPLOYEE/USER).
+  [UserController.java: dòng 58-68]
+- Bước 2: Kiểm tra oldPassword khớp DB, kiểm tra newPassword == confirmPassword, mã hóa mật khẩu mới và lưu.
+  [UserService.java: dòng 126-143]
+
+2.6. DELETE /users/{id} (Xóa mềm user)
+- Bước 1: Gọi userService.deleteUser(id) -> chuyển active=false và lưu.
+  [UserController.java: dòng 71-77], [UserService.java: dòng 146-151]
+
+2.7. GET /users/username/{username} (Tìm user theo username)
+- Bước 1: Gọi userService.findByUsername(username); không thấy thì trả 404.
+  [UserController.java: dòng 79-88], [UserService.java: dòng 154-157]
+
+2.8. PUT /users/{id}/active (Khóa/mở khóa tài khoản)
+- Bước 1: Nhận ActiveStatusRequest (active) và gọi userService.updateUserActiveStatus(id, active).
+  [UserController.java: dòng 91-97], [UserService.java: dòng 160-166]
+
+
+================================================================================
+3. PRODUCT CONTROLLER (/products và /api/v1/products)
+File: controller/ProductController.java
+================================================================================
+
+3.1. POST /products/add (Thêm sản phẩm mới)
+- Bước 1: Nhận ProductRequestDto, gọi productService.addProduct(request).
+  [ProductController.java: dòng 26-30]
+- Bước 2: Tìm Category theo tên trong DB, không có thì ném IllegalArgumentException.
+  [ProductService.java: dòng 46-48]
+- Bước 3: Tạo entity Product, tự tìm hoặc tạo mới Size và Color nếu chưa tồn tại trong DB, lưu Product.
+  [ProductService.java: dòng 54, 108-153]
+- Bước 4: Đồng bộ tồn kho cho từng chi nhánh (syncBranchInventoriesOnProductCreate) vào bảng branch_inventories và cập nhật lại stockQuantity tổng trên bảng products.
+  [ProductService.java: dòng 57, 62-106]
+
+3.2. GET /products/all (Lấy danh sách có phân trang)
+- Bước 1: Nhận page (mặc định 0), size (mặc định 8) -> PageRequest.of(page, size).
+  [ProductController.java: dòng 33-39]
+- Bước 2: Gọi productRepository.findAll(pageable).
+  [ProductService.java: dòng 172-174]
+
+3.3. GET /products/{id} (Lấy chi tiết sản phẩm)
+- Bước 1: Tìm sản phẩm theo id; không thấy thì ném ResponseStatusException(404).
+  [ProductController.java: dòng 42-47], [ProductService.java: dòng 157-159]
+
+3.4. GET /products/name/{name} (Tìm chính xác theo tên)
+- Bước 1: Gọi productRepository.findByName(name); không thấy thì trả 404.
+  [ProductController.java: dòng 50-55], [ProductService.java: dòng 162-164]
+
+3.5. GET /products/search (Tìm kiếm theo từ khóa có phân trang)
+- Bước 1: Nhận query param name, page (mặc định 0), size (mặc định 3).
+  [ProductController.java: dòng 58-63]
+- Bước 2: Gọi productRepository.findByNameContainingIgnoreCase(name, pageable).
+  [ProductService.java: dòng 167-169]
+- Bước 3: Nếu kết quả rỗng -> trả 404 "No products found"; nếu có -> trả 200 kèm Page<Product>.
+  [ProductController.java: dòng 64-69]
+- Ghi chú Frontend:
+  + SearchOverlay.tsx gọi GET /products/search?name=... (debounce 1s). [SearchOverlay.tsx: dòng 47-55]
+  + ProductList.tsx đọc ?q=... trên URL /search và gọi GET /products/search?name=...&page=...&size=8. [ProductList.tsx: dòng 41-66]
+
+3.6. GET /products/category (Lọc theo tên danh mục có phân trang)
+- Bước 1: Nhận name, page, size -> productRepository.findByCategoryNameIgnoreCase(name, pageable).
+  [ProductController.java: dòng 72-83], [ProductService.java: dòng 177-179]
+
+3.7. DELETE /products/delete/{id} (Xóa sản phẩm)
+- Bước 1: Kiểm tra existsById(id), xóa nếu có (trả 200) hoặc trả 404 nếu không tồn tại.
+  [ProductController.java: dòng 86-94], [ProductService.java: dòng 182-188]
+
+3.8. PUT /products/update/{id} (Cập nhật sản phẩm)
+- Bước 1: Validate id > 0 và gọi productService.updateProduct(id, request).
+  [ProductController.java: dòng 96-109]
+- Bước 2: Tìm Product & Category, cập nhật tên/giá/mô tả/tồn kho/sizes/colors, lưu DB.
+  [ProductService.java: dòng 202-254]
+- Bước 3: Nếu request có branchStocks hoặc branchId thì đồng bộ lại bảng branch_inventories.
+  [ProductService.java: dòng 255-257]
+
+3.9. GET /products/{id}/related (Sản phẩm cùng danh mục)
+- Bước 1: Nhận id và limit (mặc định 4).
+  [ProductController.java: dòng 112-118]
+- Bước 2: Lấy sản phẩm hiện tại, gọi native query findRelatedProducts(categoryId, productId, limit).
+  [ProductService.java: dòng 266-275]
+
+
+================================================================================
+4. CATEGORY CONTROLLER (/categories)
+File: controller/CategoryController.java
+================================================================================
+
+4.1. GET /categories/all - Lấy toàn bộ danh mục.
+  [CategoryController.java: dòng 33-42] -> [CategoryService.java: dòng 29-31]
+4.2. POST /categories/add - Kiểm tra trùng tên (existsByName), set timestamps, lưu Category.
+  [CategoryController.java: dòng 45-54] -> [CategoryService.java: dòng 16-27]
+4.3. GET /categories/{id} - Lấy theo ID (404 nếu không có).
+  [CategoryController.java: dòng 57-66] -> [CategoryService.java: dòng 33-35]
+4.4. GET /categories/name/{name} - Lấy theo tên.
+  [CategoryController.java: dòng 69-78] -> [CategoryService.java: dòng 37-40]
+4.5. PUT /categories/{id}/update - Cập nhật tên & updatedAt.
+  [CategoryController.java: dòng 81-90] -> [CategoryService.java: dòng 43-51]
+4.6. DELETE /categories/{id}/delete - Xóa danh mục; bắt DataIntegrityViolationException trả 400 nếu đang có sản phẩm tham chiếu.
+  [CategoryController.java: dòng 93-105] -> [CategoryService.java: dòng 53-58]
+
+
+================================================================================
+5. IMAGE PRODUCT CONTROLLER (/api/v1/images)
+File: controller/ImageProductController.java
+================================================================================
+
+5.1. POST /api/v1/images/upload/{productId} (Upload nhiều ảnh BLOB)
+- Bước 1: Kiểm tra danh sách files không rỗng.
+  [ImageProductController.java: dòng 33-39]
+- Bước 2: Gọi imageProductService.saveImages(productId, files).
+  [ImageProductController.java: dòng 40-42]
+- Bước 3: Kiểm tra Product tồn tại; lặp qua từng file -> chuyển bytes thành SerialBlob -> lưu lần 1 để lấy ID -> tạo URL "/api/v1/images/download/{id}" -> lưu lần 2.
+  [ImageProductService.java: dòng 48-84]
+- Bước 4: Nếu product.thumbnail đang null, tự lấy ảnh đầu tiên làm thumbnail và lưu Product.
+  [ImageProductService.java: dòng 87-90]
+
+5.2. GET /api/v1/images/product/{productId} (Lấy danh sách ảnh của sản phẩm)
+- Bước 1: Tìm theo productId và map sang ImageProductDto (id, imageUrl, createdAt).
+  [ImageProductController.java: dòng 54-58], [ImageProductService.java: dòng 106-113]
+
+5.3. DELETE /api/v1/images/delete/{imageId} (Xóa ảnh)
+- Bước 1: Gọi imageProductService.deleteImageById(imageId) (ném 404 nếu không thấy).
+  [ImageProductController.java: dòng 63-67], [ImageProductService.java: dòng 42-46]
+
+5.4. PUT /api/v1/images/update/{imageId} (Cập nhật file ảnh)
+- Bước 1: Tìm ảnh theo ID, ghi đè SerialBlob mới và updated createdAt.
+  [ImageProductController.java: dòng 72-78], [ImageProductService.java: dòng 95-104]
+
+5.5. GET /api/v1/images/download/{imageId} & GET /api/v1/images/{id} (Trả byte ảnh)
+- Bước 1: Lấy ProductImage từ DB, đọc BLOB ra byte[] (qua getBytes hoặc getBinaryStream).
+  [ImageProductController.java: dòng 83-96, 99-115]
+- Bước 2: Gắn header Content-Type: image/jpeg và trả ResponseEntity<byte[]>.
+  [ImageProductController.java: dòng 89-91, 108-111]
+
+
+================================================================================
+6. BRANCH CONTROLLER (/branches và /api/v1/branches)
+File: controller/BranchController.java
+================================================================================
+
+6.1. GET /branches/all (Danh sách chi nhánh đang hoạt động)
+- Bước 1: Gọi branchRepository.findByIsActiveTrue(), chuyển sang BranchResponseDto.
+  [BranchController.java: dòng 37-41], [BranchService.java: dòng 34-39]
+
+6.2. GET /branches/{id} (Chi tiết 1 chi nhánh)
+- Bước 1: Tìm theo ID; có thì map DTO trả 200, không có trả 404.
+  [BranchController.java: dòng 46-52], [BranchService.java: dòng 41-56]
+
+6.3. POST /branches/check-fulfillment (Điều phối chi nhánh thông minh)
+- Bước 1: Nhận CheckFulfillmentRequest (latitude, longitude, items[]).
+  [BranchController.java: dòng 57-61]
+- Bước 2: Lấy danh sách chi nhánh đang hoạt động; nếu rỗng trả OUT_OF_STOCK.
+  [BranchService.java: dòng 76-84]
+- Bước 3: Tính khoảng cách đường chim bay từ vị trí khách tới từng chi nhánh bằng công thức Haversine (EARTH_RADIUS_KM = 6371).
+  [BranchService.java: dòng 61-71, 95]
+- Bước 4: Với mỗi chi nhánh, kiểm tra tồn kho trong BranchInventory cho từng item trong giỏ; đánh dấu hasFullStock và đếm số sản phẩm đủ hàng.
+  [BranchService.java: dòng 97-122]
+- Bước 5: Sắp xếp danh sách lựa chọn theo khoảng cách tăng dần.
+  [BranchService.java: dòng 132]
+- Bước 6: Nếu có chi nhánh đủ 100% hàng và gần nhất -> trả status "OPTIMAL". Nếu không -> chọn chi nhánh gần nhất có nhiều hàng nhất ("PARTIAL_STOCK" hoặc "OUT_OF_STOCK").
+  [BranchService.java: dòng 135-156]
+
+6.4. GET /branches/{branchId}/inventory (Xem tồn kho chi nhánh - ADMIN hoặc NV đúng chi nhánh)
+- Bước 1: Trích xuất JWT từ header Authorization để lấy User (401 nếu thiếu/sai token).
+  [BranchController.java: dòng 66-74, 145-156]
+- Bước 2: Kiểm tra phân quyền: nếu không phải ROLE_ADMIN và không thuộc đúng branchId -> trả 403.
+  [BranchController.java: dòng 77-82]
+- Bước 3: Lấy danh sách BranchInventory theo branchId.
+  [BranchController.java: dòng 84-85], [BranchService.java: dòng 162-164]
+
+6.5. PUT /branches/{branchId}/inventory/{productId} (Cập nhật tồn kho chi nhánh)
+- Bước 1: Xác thực JWT & quyền ADMIN / đúng chi nhánh (401 / 403).
+  [BranchController.java: dòng 90-108]
+- Bước 2: Validate quantity >= 0.
+  [BranchController.java: dòng 110-113]
+- Bước 3: Tìm hoặc tạo BranchInventory, lưu số lượng mới, sau đó gọi syncProductTotalStock() để cộng tổng tồn các chi nhánh về bảng products.
+  [BranchService.java: dòng 169-187, 226-233]
+
+6.6. POST /branches/transfer-inventory (Điều chuyển tồn kho giữa 2 chi nhánh)
+- Bước 1: Xác thực JWT (401 nếu thiếu/sai token), validate fromBranchId/toBranchId/productId/quantity > 0.
+  [BranchController.java: dòng 122-139]
+- Bước 2: Kiểm tra 2 chi nhánh không trùng nhau, kiểm tra kho xuất đủ hàng, trừ kho xuất và cộng kho nhận trong transaction.
+  [BranchService.java: dòng 192-221]
+
+
+================================================================================
+7. ORDER CONTROLLER (/orders)
+File: controller/OrderController.java
+================================================================================
+
+7.1. POST /orders/create (Đặt hàng mới)
+- Bước 1: Đọc JWT từ header Authorization, validate bằng jwtService.validateToken(token) -> 401 nếu không hợp lệ.
+  [OrderController.java: dòng 31-45]
+- Bước 2: Validate địa chỉ giao hàng bằng AddressValidator.validateShippingAddress().
+  [OrderService.java: dòng 59-64]
+- Bước 3: Tìm User theo username, khởi tạo orderDate=now, status=PENDING(1), paymentStatus="PENDING", paymentMethod="COD", active=true.
+  [OrderService.java: dòng 67-82]
+- Bước 4: Lặp qua orderDetails: tìm Product từ DB, gán vào detail và cộng dồn totalMoney cho đơn hàng.
+  [OrderService.java: dòng 85-109]
+- Bước 5: Tự động điều phối chi nhánh xuất kho: nếu user không chọn branch thì gọi branchService.findOptimalBranch() dựa trên tọa độ giao hàng và giỏ hàng để gán branch + distanceKm.
+  [OrderService.java: dòng 112-133]
+- Bước 6: Lưu Order, lưu từng OrderDetail, và gọi branchService.deductBranchStock() để trừ tồn kho tại chi nhánh đã chọn (và đồng bộ tổng tồn bảng products).
+  [OrderService.java: dòng 136-152], [BranchService.java: dòng 238-247]
+- Bước 7: Chuyển sang OrderResponseDto (gồm user, branch, orderDetails) và trả 200.
+  [OrderService.java: dòng 155, 232-286]
+
+7.2. DELETE /orders/{orderId} (Xóa mềm đơn hàng)
+- Bước 1: Tìm Order theo ID, đặt active=false và lưu.
+  [OrderController.java: dòng 56-60], [OrderService.java: dòng 291-296]
+
+7.3. PUT /orders/{orderId}/status (Admin cập nhật trạng thái đơn)
+- Bước 1: Nhận UpdateStatusRequest (newStatus), cập nhật order.status, lưu và trả DTO.
+  [OrderController.java: dòng 62-69], [OrderService.java: dòng 161-168]
+
+7.4. PUT /orders/{orderId}/cancel (User hủy đơn hàng)
+- Bước 1: Kiểm tra đơn hàng có thuộc về đúng username gửi lên không.
+  [OrderController.java: dòng 71-78], [OrderService.java: dòng 175-182]
+- Bước 2: Chỉ cho phép hủy khi đơn đang ở trạng thái PENDING.
+  [OrderService.java: dòng 185-187]
+- Bước 3: Chuyển status sang CANCELED và lưu DB.
+  [OrderService.java: dòng 190-194]
+
+7.5. GET /orders/by-user/{username} (Lịch sử đơn hàng của user)
+- Bước 1: Tìm User, lấy danh sách Order sắp xếp id giảm dần, gắn kèm orderDetails và chuyển sang DTO.
+  [OrderController.java: dòng 80-83], [OrderService.java: dòng 298-317]
+
+7.6. GET /orders/all (Lấy danh sách đơn cho Admin / Nhân viên)
+- Bước 1: Nếu có Bearer token hợp lệ -> gọi getOrdersForStaff(username): ADMIN xem toàn bộ, EMPLOYEE xem các đơn thuộc chi nhánh mình.
+  [OrderController.java: dòng 90-99], [OrderService.java: dòng 213-230]
+- Bước 2: Nếu không có token -> fallback gọi getAllOrders().
+  [OrderController.java: dòng 100-101], [OrderService.java: dòng 199-206]
+
+
+================================================================================
+8. PAYMENT CONTROLLER (/api/v1/payments)
+File: controller/PaymentController.java
+================================================================================
+
+8.1. POST /api/v1/payments/create_qr (Tạo mã VietQR động)
+- Bước 1: Validate request.orderId không null.
+  [PaymentController.java: dòng 26-33]
+- Bước 2: Tìm Order theo ID, lấy totalMoney, tạo description ("KENTA" + orderId) và transactionId.
+  [PaymentService.java: dòng 52-64]
+- Bước 3: Ghép URL ảnh VietQR Quick Link chuẩn (img.vietqr.io/image/{bankId}-{accountNo}-{template}.png?amount=...&addInfo=...&accountName=...).
+  [PaymentService.java: dòng 66-72]
+- Bước 4: Cập nhật paymentMethod="QR_SANDBOX", paymentStatus="PENDING" (nếu chưa có), lưu Order và trả QrPaymentResponseDto (hết hạn 600s).
+  [PaymentService.java: dòng 75-92]
+
+8.2. GET /api/v1/payments/check_status/{orderId} (Kiểm tra trạng thái - Polling)
+- Bước 1: Tìm Order, kiểm tra paymentStatus == "PAID", trả PaymentStatusResponseDto.
+  [PaymentController.java: dòng 49-62], [PaymentService.java: dòng 98-115]
+
+8.3. POST /api/v1/payments/simulate_success/{orderId} & POST /api/v1/payments/callback
+- Bước 1: Nhận orderId và gọi paymentService.simulatePaymentSuccess(orderId).
+  [PaymentController.java: dòng 67-95]
+- Bước 2: Nếu đơn đã PAID rồi thì trả luôn trạng thái đã thanh toán trước đó (tránh trừ kho 2 lần).
+  [PaymentService.java: dòng 128-137]
+- Bước 3: Đặt paymentStatus="PAID", chuyển order.status từ PENDING sang PICKED_UP.
+  [PaymentService.java: dòng 140-143]
+- Bước 4: Lặp qua OrderDetail và trừ stockQuantity trực tiếp trên bảng products, sau đó lưu Order.
+  [PaymentService.java: dòng 146-161]
+- Bước 5: Trả PaymentStatusResponseDto với isPaid=true.
+  [PaymentService.java: dòng 163-169]
+
+
+================================================================================
+9. REVIEW CONTROLLER (/api/v1/reviews)
+File: controller/ReviewController.java
+================================================================================
+
+9.1. POST /api/v1/reviews (Gửi đánh giá sản phẩm)
+- Bước 1: Đọc JWT từ Authorization header (hoặc SecurityContextHolder) để xác định username nếu user đã đăng nhập.
+  [ReviewController.java: dòng 34-54]
+- Bước 2: Validate productId và rating (1..5), kiểm tra Product tồn tại.
+  [ReviewService.java: dòng 37-47]
+- Bước 3: Xác định tên hiển thị & ẩn danh: nếu chưa đăng nhập bắt buộc phải nhập userName (set isAnonymous=true); nếu đã đăng nhập có thể chọn ẩn danh hoặc dùng full_name/username.
+  [ReviewService.java: dòng 49-75]
+- Bước 4: Tạo và lưu ProductReview vào DB, trả DTO với HTTP 201.
+  [ReviewService.java: dòng 77-87], [ReviewController.java: dòng 56-58]
+
+9.2. GET /api/v1/reviews/product/{productId} (Lấy danh sách & điểm trung bình)
+- Bước 1: Kiểm tra sản phẩm tồn tại.
+  [ReviewService.java: dòng 91-98]
+- Bước 2: Lấy danh sách review sắp xếp mới nhất trước, tính averageRating làm tròn 1 chữ số thập phân, trả ProductReviewSummaryDto.
+  [ReviewService.java: dòng 100-117]
+
+9.3. GET /api/v1/reviews/product/{productId}/ai-summary (Tóm tắt đánh giá bằng Gemini AI)
+- Bước 1: Frontend khi user bấm nút "Tóm tắt ngay" ở trang chi tiết sản phẩm sẽ gọi GET /api/v1/reviews/product/{id}/ai-summary.
+  [ProductDetailPage.tsx: dòng 104-116, 568-605]
+- Bước 2: Controller nhận productId và gọi geminiChatService.summarizeReviews(productId).
+  [ReviewController.java: dòng 90-100]
+- Bước 3: Lấy tối đa 30 review mới nhất của sản phẩm; nếu chưa có review trả câu thông báo mặc định (không tốn quota AI).
+  [GeminiChatService.java: dòng 169-174]
+- Bước 4: Gom số sao + nội dung bình luận thành prompt yêu cầu Gemini tóm tắt 3-4 gạch đầu dòng khách quan (điểm mạnh, điểm cần lưu ý, cảm nhận chung).
+  [GeminiChatService.java: dòng 176-188]
+- Bước 5: Gọi Gemini API (temperature=0.4, maxOutputTokens=512), parse nội dung text từ JSON response và trả về ApiResponse<String>.
+  [GeminiChatService.java: dòng 190-206, 387-397]
+
+
+================================================================================
+10. RECOMMENDATION CONTROLLER (/api/v1/recommendations)
+File: controller/RecommendationController.java
+================================================================================
+
+10.1. POST /api/v1/recommendations/view/{productId} (Ghi nhận lượt xem)
+- Bước 1: Xác định User hiện tại từ Spring Security Authentication.
+  [RecommendationController.java: dòng 32-37, 66-75]
+- Bước 2: Nếu đã đăng nhập, gọi recommendationService.recordProductView(user, productId) -> tìm hoặc tạo ProductViewLog, tăng viewCount lên 1 và cập nhật lastViewedAt.
+  [RecommendationController.java: dòng 38-40], [RecommendationService.java: dòng 41-55]
+
+10.2. GET /api/v1/recommendations (Gợi ý sản phẩm cá nhân hóa)
+- Bước 1: Nhận query params: currentProductId, viewedIds (phân cách dấu phẩy từ trình duyệt), limit (mặc định 8).
+  [RecommendationController.java: dòng 50-58]
+- Bước 2: Chạy chiến lược gợi ý theo thứ tự ưu tiên 4 tầng:
+  + Tầng 1 (PURCHASE_HISTORY): Nếu user đã đăng nhập và có đơn hàng hợp lệ (khác CANCELED), chấm điểm dựa trên sản phẩm đã mua + Collaborative Filtering (sản phẩm hay được mua kèm bởi khách khác).
+    [RecommendationService.java: dòng 77-90, 144-198]
+  + Tầng 2 (VIEW_HISTORY): Nếu chưa có lịch sử mua, tính trọng số từ bảng product_view_logs (DB) kết hợp viewedIds (client), ưu tiên sản phẩm mới xem & xem nhiều.
+    [RecommendationService.java: dòng 92-104, 200-229]
+  + Tầng 3 (CURRENT_PRODUCT): Nếu chưa có lịch sử xem, gợi ý theo sản phẩm đang xem (cùng category, trùng từ khóa tên, tương đồng giá).
+    [RecommendationService.java: dòng 106-120, 288-311]
+  + Tầng 4 (POPULAR): Fallback cuối cùng là các sản phẩm bán chạy nhất toàn shop (tổng số lượng trong OrderDetail của đơn không bị hủy).
+    [RecommendationService.java: dòng 122-129, 313-328]
+
+
+================================================================================
+11. CHATBOT CONTROLLER (/api/v1/chatbot) - AI STYLIST, VISUAL SEARCH & LOCAL SEARCH
+File: controller/ChatbotController.java
+================================================================================
+
+11.1. Luồng đặc biệt phía Frontend (KHÔNG gọi API Gemini)
+- Search cơ bản (Local Search):
+  + Khi user gửi tin nhắn (không kèm ảnh), hàm extractSearchKeyword() kiểm tra mẫu câu "tìm ...", "tìm kiếm ...", "search ...", "find ...".
+    [ChatbotAssistant.tsx: dòng 59-72, 191-206]
+  + Nếu khớp: chatbot không gọi POST /api/v1/chatbot/chat mà trả lời ngay trong khung chat và chuyển trang bằng navigate("/search?q=<từ_khóa>").
+    [ChatbotAssistant.tsx: dòng 195-204]
+  + Trang /search dùng CategoryPage + ProductList đọc query param ?q=... và gọi trực tiếp GET /products/search?name=... (không tốn token Gemini).
+    [App.tsx: dòng 36-38], [CategoryPage.tsx: dòng 18-24], [ProductList.tsx: dòng 41-66]
+- Nút "Phối đồ với sản phẩm tôi đang xem":
+  + Khi đang ở trang /product/:id, ChatbotAssistant dùng useLocation() bắt productId và hiện nút context bar.
+    [ChatbotAssistant.tsx: dòng 86-88, 302-313]
+  + Khi bấm, FE gọi GET /products/{id} để lấy tên/danh mục sản phẩm, rồi gửi prompt phối đồ vào API /api/v1/chatbot/chat.
+    [ChatbotAssistant.tsx: dòng 212-227]
+
+11.2. POST /api/v1/chatbot/chat (Chat AI + Gợi ý sản phẩm thực tế + Visual Search)
+- Bước 1: Nếu request chưa có sessionId thì backend tự tạo UUID mới.
+  [ChatbotController.java: dòng 30-35]
+- Bước 2: Gọi geminiChatService.chat(request).
+  [ChatbotController.java: dòng 40]
+- Bước 3: Tìm hoặc tạo ChatSession trong DB.
+  [GeminiChatService.java: dòng 104-105, 236-248]
+- Bước 4: Kiểm tra ảnh đính kèm (imageBase64); lưu tin nhắn của user vào bảng chat_logs (đánh dấu "[Đã gửi ảnh]" nếu có ảnh).
+  [GeminiChatService.java: dòng 107-113, 250-257]
+- Bước 5: Lấy tối đa 10 tin nhắn gần nhất của session để giữ ngữ cảnh hội thoại (multi-turn).
+  [GeminiChatService.java: dòng 115-118]
+- Bước 6: Build payload gửi Gemini API (SYSTEM_PROMPT + xác nhận vai trò + lịch sử chat + tin nhắn hiện tại). Nếu có ảnh Visual Search, đính kèm inline_data (mime_type, base64 data).
+  [GeminiChatService.java: dòng 121-127, 264-322]
+- Bước 7: Gửi HTTP POST tới geminiApiUrl + "?key=" + geminiApiKey bằng RestTemplate.
+  [GeminiChatService.java: dòng 129-135]
+- Bước 8: Parse text từ JSON response (candidates[0].content.parts[0].text).
+  [GeminiChatService.java: dòng 138, 387-397]
+- Bước 9: Tách dòng "SEARCH_KEYWORDS: ..." ở cuối câu trả lời AI (nếu có), dùng từng từ khóa tìm sản phẩm trong ProductRepository (theo tên chứa từ khóa, fallback theo tên danh mục), lấy tối đa 4 sản phẩm không trùng ID và map sang ProductSuggestionDto.
+  [GeminiChatService.java: dòng 139, 327-377]
+- Bước 10: Xóa dòng kỹ thuật "SEARCH_KEYWORDS: ..." khỏi văn bản hiển thị cho user, lưu câu trả lời AI vào bảng chat_logs.
+  [GeminiChatService.java: dòng 140-143, 379-385]
+- Bước 11: Trả ChatResponse (reply, sessionId, error=false, products[]) về Frontend để render Markdown + thẻ sản phẩm bấm được.
+  [GeminiChatService.java: dòng 145-150], [ChatbotAssistant.tsx: dòng 244-273]
+
+11.3. POST /api/v1/chatbot/close-session (Đóng phiên chat khi logout)
+- Bước 1: Tìm ChatSession theo sessionId, đặt active=false, endedAt=now và lưu.
+  [ChatbotController.java: dòng 50-54], [GeminiChatService.java: dòng 211-218]
+
+11.4. GET /api/v1/chatbot/history/{sessionId} (Lấy lịch sử chat)
+- Bước 1: Gọi chatLogRepository.findBySession_SessionIdOrderByCreatedAtAsc(sessionId).
+  [ChatbotController.java: dòng 60-64], [GeminiChatService.java: dòng 223-225]
+
+
+================================================================================
+12. TEST CONTROLLER (/test)
+File: controller/TestController.java
+================================================================================
+- Có 3 endpoint kiểm thử quyền truy cập:
+  + GET /test/admin    -> yêu cầu ROLE_ADMIN và token hợp lệ. [TestController.java: dòng 30-34]
+  + GET /test/user     -> yêu cầu ROLE_USER và token hợp lệ. [TestController.java: dòng 36-40]
+  + GET /test/employee -> yêu cầu ROLE_EMPLOYEE và token hợp lệ. [TestController.java: dòng 42-46]
+- Hàm isTokenValid() đọc Bearer token từ Authorization header và kiểm tra qua jwtService.validateToken().
+  [TestController.java: dòng 21-28]
+
+================================================================================
+KẾT THÚC TÀI LIỆU
+================================================================================

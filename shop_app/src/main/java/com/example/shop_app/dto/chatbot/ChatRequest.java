@@ -19,4 +19,10 @@ public class ChatRequest {
 
     /** Username hiển thị */
     private String username;
+
+    /** Ảnh đính kèm dạng base64 (không bao gồm prefix data:image/...;base64,) cho Visual Search */
+    private String imageBase64;
+
+    /** MIME type của ảnh (ví dụ: image/jpeg, image/png) */
+    private String imageMimeType;
 }

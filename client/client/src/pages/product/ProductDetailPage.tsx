@@ -71,6 +71,9 @@ const ProductDetail: React.FC = () => {
 
   // State cho Đánh giá & Bình luận
   const [reviewsSummary, setReviewsSummary] = useState<ProductReviewSummary | null>(null);
+  const [aiReviewSummary, setAiReviewSummary] = useState<string>('');
+  const [loadingAiSummary, setLoadingAiSummary] = useState<boolean>(false);
+  const [aiSummaryError, setAiSummaryError] = useState<string>('');
   const [ratingInput, setRatingInput] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [commentInput, setCommentInput] = useState<string>('');
@@ -90,10 +93,27 @@ const ProductDetail: React.FC = () => {
     try {
       const summary = await fetchProductReviews(productId);
       setReviewsSummary(summary);
+      setAiReviewSummary('');
+      setAiSummaryError('');
     } catch (err) {
       console.error('Lỗi khi tải danh sách đánh giá:', err);
     }
   }, []);
+
+  // Tóm tắt đánh giá bằng Gemini AI
+  const handleAiSummarizeReviews = async () => {
+    if (!id || loadingAiSummary) return;
+    setLoadingAiSummary(true);
+    setAiSummaryError('');
+    try {
+      const res = await axios.get(`http://localhost:8080/api/v1/reviews/product/${id}/ai-summary`);
+      setAiReviewSummary(res.data?.data || 'Chưa có nội dung tóm tắt.');
+    } catch (err: any) {
+      setAiSummaryError(err?.response?.data?.message || 'Không thể tóm tắt đánh giá lúc này.');
+    } finally {
+      setLoadingAiSummary(false);
+    }
+  };
 
   // Load danh sách sản phẩm tương tự
   const loadRelatedProducts = useCallback(async (productId: number) => {
@@ -544,6 +564,46 @@ const ProductDetail: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* 1b. Tóm tắt đánh giá bằng Gemini AI */}
+        {reviewsSummary && reviewsSummary.totalReviews > 0 && (
+          <div style={{
+            background: '#f0f7ff',
+            border: '1px solid #bfdbfe',
+            borderRadius: '10px',
+            padding: '14px 18px',
+            marginBottom: '20px',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+              <strong style={{ color: '#1d4ed8', fontSize: '15px' }}>✨ Tóm tắt đánh giá bằng AI (Gemini)</strong>
+              <button
+                type="button"
+                onClick={handleAiSummarizeReviews}
+                disabled={loadingAiSummary}
+                style={{
+                  background: loadingAiSummary ? '#93c5fd' : '#2563eb',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '6px 14px',
+                  fontSize: '13px',
+                  cursor: loadingAiSummary ? 'not-allowed' : 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                {loadingAiSummary ? 'Đang tóm tắt...' : (aiReviewSummary ? 'Tóm tắt lại' : 'Tóm tắt ngay')}
+              </button>
+            </div>
+            {aiSummaryError && (
+              <p style={{ color: '#dc2626', fontSize: '13px', marginTop: '8px', marginBottom: 0 }}>{aiSummaryError}</p>
+            )}
+            {aiReviewSummary && (
+              <div style={{ marginTop: '10px', fontSize: '14px', lineHeight: 1.6, color: '#1e293b', whiteSpace: 'pre-line' }}>
+                {aiReviewSummary}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 2. Form gửi đánh giá và bình luận */}
         <div className={styles.reviewFormCard}>
