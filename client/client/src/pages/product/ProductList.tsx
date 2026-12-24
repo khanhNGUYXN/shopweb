@@ -50,10 +50,12 @@ const ProductList: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const productsPerPage = 8; // Đặt số sản phẩm mỗi trang cho hợp lý (có thể đổi thành 4 hoặc 8 tùy ý)
 
+  // Gọi API lấy danh sách sản phẩm theo từ khóa tìm kiếm (?q=), tất cả, hoặc theo danh mục
   useEffect(() => {
     setCurrentPage(1);
   }, [category, searchQuery]);
 
+  // Gọi API lấy danh sách sản phẩm theo từ khóa tìm kiếm (?q=), tất cả, hoặc theo danh mục
   useEffect(() => {
     setLoading(true);
     setError('');

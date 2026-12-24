@@ -31,6 +31,7 @@ public class ReviewController {
         this.geminiChatService = geminiChatService;
     }
 
+    // Tạo đánh giá sản phẩm (lấy username từ JWT hoặc SecurityContext)
     @PostMapping
     public ResponseEntity<ApiResponse<ReviewResponseDto>> createReview(
             @RequestBody ReviewRequestDto requestDto,
@@ -68,6 +69,7 @@ public class ReviewController {
         }
     }
 
+    // Lấy danh sách và thống kê đánh giá theo sản phẩm
     @GetMapping("/product/{productId}")
     public ResponseEntity<ApiResponse<ProductReviewSummaryDto>> getProductReviews(
             @PathVariable Integer productId) {

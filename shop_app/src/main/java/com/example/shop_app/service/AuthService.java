@@ -34,6 +34,7 @@ public class AuthService {
         this.roleRepository = roleRepository;
     }
 
+    // Xác thực user, thu hồi token cũ, tạo và lưu Access Token + Refresh Token mới
     public AuthenticationResponse login(String username, String password) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
@@ -106,6 +107,7 @@ public class AuthService {
         tokenRepository.save(newToken);
     }
 
+    // Thu hồi toàn bộ token hợp lệ của user khi đăng xuất
     public void logout(String token) {
         // Trích xuất jwtID từ token do client gửi lên
         String jwtId = jwtService.extractJwtId(token);
@@ -118,6 +120,7 @@ public class AuthService {
         revokeAllTokens(user);
     }
 
+    // Kiểm tra Refresh Token trong DB và cấp lại Access Token mới
     public AuthenticationResponse refreshToken(String refreshToken) {
         // Xác thực refresh token: trích xuất jwtID trước
         String jwtId = jwtService.extractJwtId(refreshToken);
@@ -150,6 +153,7 @@ public class AuthService {
         return new AuthenticationResponse(newAccessToken, refreshToken, true);
     }
 
+    // Kiểm tra tính hợp lệ của JWT token
     public boolean introspect(String token) {
         try {
             // validateToken sẽ kiểm tra chữ ký, thời gian hết hạn và trạng thái (revoked/expired) của token
@@ -162,6 +166,7 @@ public class AuthService {
     }
 
     @org.springframework.transaction.annotation.Transactional
+    // Xóa toàn bộ token trong hệ thống
     public void clearAllTokens() {
         tokenRepository.deleteAll();
     }

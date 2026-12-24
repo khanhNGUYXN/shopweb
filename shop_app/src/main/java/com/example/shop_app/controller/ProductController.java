@@ -93,6 +93,7 @@ public class ProductController {
         }
     }
 
+    // Cập nhật thông tin sản phẩm theo ID
     @PutMapping("/update/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<Product> updateProduct(@PathVariable Integer id, @RequestBody ProductRequestDto request) {

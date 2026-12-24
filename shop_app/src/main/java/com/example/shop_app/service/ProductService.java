@@ -42,6 +42,7 @@ public class ProductService {
     @Autowired
     private BranchInventoryRepository branchInventoryRepository;
 
+    // Tạo mới sản phẩm và gắn với danh mục tương ứng
     public Product addProduct(ProductRequestDto request) {
         // Tìm danh mục theo tên (bỏ qua id nếu có)
         Category category = categoryRepository.findByName(request.getCategory_id().getName())
@@ -199,6 +200,7 @@ public class ProductService {
         }
     }
 
+    // Cập nhật thông tin sản phẩm theo ID
     public Product updateProduct(Integer productId, ProductRequestDto request) {
         if (productId == null || request == null) {
             throw new IllegalArgumentException("Product ID and request must not be null");

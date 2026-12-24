@@ -299,6 +299,7 @@ public class OrderService {
         orderRepository.save(order);
     }
 
+    // Lấy danh sách đơn hàng của một user theo username
     public List<OrderResponseDto> listOrdersByUsername(String username) {
         // Lấy thông tin user từ DB theo username
         User user = userRepository.findByUsername(username)

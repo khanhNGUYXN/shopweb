@@ -18,6 +18,7 @@ public class TestController {
         this.request = request;
     }
 
+    // Kiểm tra Bearer token từ header Authorization có hợp lệ không
     private boolean isTokenValid() {
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -27,18 +28,21 @@ public class TestController {
         return jwtService.validateToken(token).isPresent();
     }
 
+    // Kiểm thử quyền truy cập của ROLE_ADMIN
     @PreAuthorize("hasAuthority('ROLE_ADMIN') and @testController.isTokenValid()")
     @GetMapping("/admin")
     public String adminAccess() {
         return "Chỉ Admin mới được truy cập";
     }
 
+    // Kiểm thử quyền truy cập của ROLE_USER
     @PreAuthorize("hasAuthority('ROLE_USER') and @testController.isTokenValid()")
     @GetMapping("/user")
     public String readUser() {
         return "Bạn có quyền đọc thông tin user";
     }
 
+    // Kiểm thử quyền truy cập của ROLE_EMPLOYEE
     @PreAuthorize("hasAuthority('ROLE_EMPLOYEE') and @testController.isTokenValid()")
     @GetMapping("/employee")
     public String employeeAccess() {

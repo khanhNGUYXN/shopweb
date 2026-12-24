@@ -28,6 +28,7 @@ public class OrderController {
         this.request = request;
     }
 
+    // Tạo đơn hàng mới (gắn chi nhánh tối ưu, trừ kho và lưu chi tiết đơn)
     @PostMapping("/create")
     public ResponseEntity<OrderResponseDto> createOrder(@RequestBody OrderRequestDto orderRequestDto) {
         // Lấy token từ header
@@ -59,6 +60,7 @@ public class OrderController {
         return new ResponseEntity<>("Đơn hàng đã được xóa (active=false)", HttpStatus.OK);
     }
 
+    // Cập nhật trạng thái đơn hàng
     @PutMapping("/{orderId}/status")
     public ResponseEntity<OrderResponseDto> updateOrderStatusForAdmin(
             @PathVariable Integer orderId,
@@ -68,6 +70,7 @@ public class OrderController {
         return ResponseEntity.ok(response);
     }
 
+    // Hủy đơn hàng (hoàn lại tồn kho nếu hợp lệ)
     @PutMapping("/{orderId}/cancel")
     public ResponseEntity<OrderResponseDto> cancelOrderByUser(
             @PathVariable Integer orderId,
@@ -77,6 +80,7 @@ public class OrderController {
         return ResponseEntity.ok(response);
     }
 
+    // Lấy danh sách đơn hàng theo username
     @GetMapping("/by-user/{username}")
     public List<OrderResponseDto> getOrdersByUsername(@PathVariable String username) {
         return orderService.listOrdersByUsername(username);

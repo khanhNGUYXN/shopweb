@@ -34,6 +34,7 @@ const App: React.FC = () => {
       <Route path="/" element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="danh-muc/:category" element={<CategoryPage />} />
+        {/* Route tìm kiếm sản phẩm dùng chung CategoryPage với query ?q= */}
         <Route path="search" element={<CategoryPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<Register />} />

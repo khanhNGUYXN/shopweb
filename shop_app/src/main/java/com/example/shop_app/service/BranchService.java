@@ -31,6 +31,7 @@ public class BranchService {
         this.productRepository = productRepository;
     }
 
+    // Lấy danh sách tất cả chi nhánh đang hoạt động
     public List<BranchResponseDto> getAllActiveBranches() {
         return branchRepository.findByIsActiveTrue()
                 .stream()
@@ -38,10 +39,12 @@ public class BranchService {
                 .collect(Collectors.toList());
     }
 
+    // Tìm chi nhánh theo ID
     public Optional<Branch> getBranchById(Integer id) {
         return branchRepository.findById(id);
     }
 
+    // Chuyển đổi entity Branch sang BranchResponseDto
     public BranchResponseDto convertToBranchDto(Branch branch) {
         if (branch == null) return null;
         return new BranchResponseDto(

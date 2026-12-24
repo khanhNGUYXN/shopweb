@@ -33,12 +33,14 @@ public class AuthController {
         this.forgotPasswordService = forgotPasswordService;
     }
 
+    // Đăng nhập: xác thực username/password và trả về Access Token + Refresh Token
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> login(@RequestBody LoginRequest request) {
         AuthenticationResponse response = authService.login(request.getUsername(), request.getPassword());
         return ResponseEntity.ok(new ApiResponse<>("Đăng nhập thành công", response));
     }
 
+    // Đăng xuất: cắt tiền tố Bearer và thu hồi toàn bộ token của user
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<String>> logout(@RequestHeader("Authorization") String token) {
         String jwtToken = token.startsWith("Bearer ") ? token.substring(7) : token;
@@ -47,6 +49,7 @@ public class AuthController {
         return ResponseEntity.ok(new ApiResponse<>("Đăng xuất thành công", "Success"));
     }
 
+    // Kiểm tra token còn hợp lệ không và trích xuất username, roles
     @PostMapping("/introspect")
     public ResponseEntity<java.util.Map<String, Object>> introspect(@RequestBody IntrospectRequest request) {
         if (request == null || request.getToken() == null || request.getToken().trim().isEmpty()) {
@@ -71,6 +74,7 @@ public class AuthController {
         }
     }
 
+    // Xóa toàn bộ phiên đăng nhập trong hệ thống
     @PostMapping("/clear-sessions")
     public ResponseEntity<ApiResponse<String>> clearAllSessions() {
         authService.clearAllTokens();

@@ -34,6 +34,7 @@ public class ReviewService {
     }
 
     @Transactional
+    // Tạo đánh giá mới cho sản phẩm từ người dùng
     public ReviewResponseDto createReview(ReviewRequestDto requestDto, String username) {
         if (requestDto == null || requestDto.getProductId() == null) {
             throw new IllegalArgumentException("Mã sản phẩm không được để trống");
@@ -88,6 +89,7 @@ public class ReviewService {
     }
 
     @Transactional(readOnly = true)
+    // Lấy danh sách đánh giá và điểm trung bình của sản phẩm
     public ProductReviewSummaryDto getProductReviews(Integer productId) {
         if (productId == null) {
             throw new IllegalArgumentException("Mã sản phẩm không được để trống");

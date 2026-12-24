@@ -47,6 +47,7 @@ public class UserController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // Cập nhật thông tin cá nhân của user
     @PutMapping("/{id}/info")
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'USER')")
     public ResponseEntity<?> updateUserInfo(@PathVariable Integer id, @RequestBody User updatedUser) {
@@ -55,6 +56,7 @@ public class UserController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // Đổi mật khẩu user (kiểm tra mật khẩu cũ và xác nhận mật khẩu mới)
     @PutMapping("/{id}/password")
     @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'USER')")
     public ResponseEntity<?> updateUserPassword(@PathVariable Integer id,
@@ -76,6 +78,7 @@ public class UserController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // Tìm user theo username
     @GetMapping("/username/{username}")
     public ResponseEntity<?> getUserByUsername(@PathVariable("username") String username) {
         try {

@@ -34,17 +34,20 @@ public class ImageProductService {
     @Autowired
     private ProductService productService;
 
+    // Lấy bản ghi ảnh sản phẩm theo ID
     public ProductImage getImageById(Integer id) {
         return imageProductRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No image found with id: " + id));
     }
 
+    // Xóa ảnh sản phẩm theo ID
     public void deleteImageById(Integer id) {
         imageProductRepository.findById(id).ifPresentOrElse(imageProductRepository::delete, () -> {
             throw new ResourceNotFoundException("No image found with id: " + id);
         });
     }
 
+    // Lưu nhiều ảnh (dạng BLOB) cho sản phẩm
     public List<ImageProductDto> saveImages(Integer productId, List<MultipartFile> files) {
         Optional<Product> productOpt = productService.getProductById(productId);
         if (!productOpt.isPresent()) {
@@ -92,6 +95,7 @@ public class ImageProductService {
         return savedImageDto;
     }
 
+    // Cập nhật dữ liệu ảnh mới cho ảnh đã có
     public void updateImage(MultipartFile file, Integer imageId) {
         ProductImage image = getImageById(imageId);
         try {
@@ -103,6 +107,7 @@ public class ImageProductService {
         }
     }
 
+    // Lấy danh sách ảnh của một sản phẩm
     public List<ImageProductDto> getImagesByProductId(Integer productId) {
         List<ProductImage> images = imageProductRepository.findByProductId(productId);
 

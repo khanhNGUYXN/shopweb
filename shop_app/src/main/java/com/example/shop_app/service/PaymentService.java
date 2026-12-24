@@ -50,6 +50,7 @@ public class PaymentService {
      * Tạo mã VietQR động dựa trên số tiền và mã đơn hàng
      */
     @Transactional
+    // Tạo mã VietQR động và lưu giao dịch thanh toán chờ xử lý
     public QrPaymentResponseDto createQrPayment(Integer orderId) {
         if (orderId == null) {
             throw new IllegalArgumentException("Mã đơn hàng không được để trống");
@@ -96,6 +97,7 @@ public class PaymentService {
      * Kiểm tra trạng thái thanh toán của đơn hàng (hỗ trợ Polling từ Frontend)
      */
     @Transactional(readOnly = true)
+    // Kiểm tra trạng thái thanh toán hiện tại của đơn hàng
     public PaymentStatusResponseDto checkPaymentStatus(Integer orderId) {
         if (orderId == null) {
             throw new IllegalArgumentException("Mã đơn hàng không được để trống");
@@ -121,6 +123,7 @@ public class PaymentService {
      * Cập nhật trạng thái đơn hàng sang PAID và trừ tồn kho
      */
     @Transactional
+    // Mô phỏng xác nhận thanh toán thành công và cập nhật trạng thái đơn hàng
     public PaymentStatusResponseDto simulatePaymentSuccess(Integer orderId) {
         if (orderId == null) {
             throw new IllegalArgumentException("Mã đơn hàng không được để trống");
