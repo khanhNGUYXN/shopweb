@@ -1,0 +1,110 @@
+KHUNG SLIDE THUYẾT TRÌNH ĐỒ ÁN TỐT NGHIỆP (19 SLIDES)
+Đề tài: Xây dựng nền tảng thương mại điện tử thời trang nam Kenta Men Clothes
+
+================================================================================
+PHẦN 1: MỞ ĐẦU & TỔNG QUAN (SLIDES 1–4)
+================================================================================
+
+Slide 1: Trang bìa (Title Slide)
+- Tên đề tài: Xây dựng nền tảng thương mại điện tử thời trang nam Kenta Men Clothes
+- Thông tin sinh viên, giảng viên hướng dẫn, hội đồng, ngày bảo vệ.
+
+Slide 2: Nội dung trình bày (Agenda)
+- 5 phần chính:
+  1. Đặt vấn đề & Mục tiêu
+  2. Công nghệ sử dụng
+  3. Kiến trúc & Thiết kế
+  4. Các mô-đun nổi bật
+  5. Kết quả & Hướng phát triển
+
+Slide 3: Đặt vấn đề & Tính cấp thiết
+- Khó khăn của shop thời trang quy mô vừa/nhỏ: quản lý tồn kho đa chi nhánh rời rạc, dễ bán quá tồn kho, tốn chi phí vận chuyển.
+- Thiếu công cụ tư vấn/gợi ý cá nhân hóa cho khách hàng và cơ chế phân quyền bảo mật chặt chẽ.
+
+Slide 4: Mục tiêu & Phạm vi đề tài
+- Xây dựng hệ thống Web bán hàng hoàn chỉnh theo kiến trúc Client–Server.
+- 5 nhóm chức năng cốt lõi:
+  + Xác thực & phân quyền (RBAC)
+  + Quản lý sản phẩm & hình ảnh đa góc
+  + Tồn kho đa chi nhánh & điều phối đơn hàng
+  + Giỏ hàng & thanh toán VietQR
+  + Trợ lý AI & hệ thống gợi ý sản phẩm
+
+================================================================================
+PHẦN 2: CÔNG NGHỆ & KIẾN TRÚC HỆ THỐNG (SLIDES 5–8)
+================================================================================
+
+Slide 5: Công nghệ sử dụng (Tech Stack)
+- Backend: Java 21, Spring Boot 3.4.3, Spring Security 6, JWT, Spring Data JPA, JavaMailSender.
+- Frontend: React 18/19, TypeScript, Axios, React Router v6.
+- Database & Tích hợp: MySQL 8, Google Gemini 2.0 Flash, OpenStreetMap Nominatim, VietQR.
+
+Slide 6: Kiến trúc tổng thể (System Architecture)
+- Hình ảnh: Sơ đồ kiến trúc phân tách Client–Server giao tiếp qua RESTful API, kết nối Database và các dịch vụ bên ngoài (Gemini AI, Nominatim, VietQR, SMTP).
+
+Slide 7: Thiết kế Cơ sở dữ liệu (ERD)
+- Hình ảnh: Sơ đồ quan hệ các bảng chính (users, roles, products, categories, branches, branch_inventory, orders, order_items, reviews, v.v.).
+- Điểm nhấn: Lưu trữ ảnh đa góc dạng BLOB và quản lý tồn kho tách theo từng chi nhánh.
+
+Slide 8: Cơ chế Bảo mật & Phân quyền (Security & RBAC)
+- Luồng xác thực Stateless với JWT (Access Token + Refresh Token) và khôi phục mật khẩu qua Email.
+- Phân quyền 3 vai trò:
+  + Admin: Toàn quyền quản trị hệ thống
+  + Employee: Xử lý đơn hàng & tồn kho
+  + User: Mua sắm, theo dõi đơn, đánh giá sản phẩm
+
+================================================================================
+PHẦN 3: CÁC MÔ-ĐUN NGHIỆP VỤ & KỸ THUẬT NỔI BẬT (SLIDES 9–14)
+================================================================================
+
+Slide 9: Quản lý sản phẩm & Trải nghiệm mua sắm
+- Tìm kiếm, lọc đa tiêu chí (danh mục, màu sắc, kích cỡ), phân trang.
+- Hiển thị ảnh đa góc (BLOB), đánh giá sản phẩm và quản lý giỏ hàng.
+
+Slide 10: Quản lý tồn kho đa chi nhánh & Điều phối đơn hàng (Haversine)
+- Bài toán: Chọn chi nhánh giao hàng tối ưu nhất.
+- Giải pháp: Chuẩn hóa tọa độ khách hàng qua OpenStreetMap Nominatim -> Lọc chi nhánh đủ tồn kho -> Tính khoảng cách địa lý bằng công thức Haversine -> Đề xuất chi nhánh gần nhất.
+
+Slide 11: Quy trình đặt hàng & Thanh toán VietQR
+- Hình ảnh: Sơ đồ luồng trạng thái đơn hàng đa giai đoạn (Chờ xác nhận -> Đang xử lý -> Đang giao -> Hoàn thành / Hủy).
+- Tích hợp tạo mã QR thanh toán tự động (VietQR) giúp minh bạch và nhanh chóng.
+
+Slide 12: Trợ lý tư vấn thời trang AI (Gemini 2.0 Flash)
+- Hình ảnh: Luồng hoạt động của Chatbot.
+- Kết hợp ngữ cảnh dữ liệu sản phẩm và bảng kích cỡ nội bộ gửi tới Google Gemini 2.0 Flash để tư vấn phối đồ, chọn size chính xác cho khách hàng.
+
+Slide 13: Hệ thống gợi ý sản phẩm đa tầng (4-Tier Recommendation)
+- Hình ảnh: Sơ đồ 4 cấp độ ưu tiên:
+  1. Lịch sử mua hàng + Lọc cộng tác (Collaborative Filtering)
+  2. Lịch sử xem (Database + Trình duyệt)
+  3. Độ tương đồng với sản phẩm đang xem
+  4. Mức độ phổ biến của sản phẩm
+
+Slide 14: Phân hệ Quản trị (Admin & Employee Dashboard)
+- Quản lý danh mục, sản phẩm, tồn kho theo từng chi nhánh, duyệt/cập nhật trạng thái đơn hàng và quản lý người dùng.
+
+================================================================================
+PHẦN 4: KẾT QUẢ THỰC HIỆN & KIỂM THỬ (SLIDES 15–17)
+================================================================================
+
+Slide 15: Kết quả giao diện người dùng (Customer UI)
+- Hình ảnh: 2–3 ảnh chụp màn hình tiêu biểu (Trang chủ, Chi tiết sản phẩm + Gợi ý, Giỏ hàng/VietQR, Khung chat AI).
+
+Slide 16: Kết quả giao diện quản trị & Demo trực tiếp
+- Hình ảnh: Ảnh chụp màn hình trang Admin (Quản lý đơn hàng, Tồn kho chi nhánh).
+- (Hoặc chuyển sang Demo trực tiếp hệ thống tại bước này).
+
+Slide 17: Kiểm thử hệ thống (Testing)
+- Tổng hợp kết quả kiểm thử đơn vị (Unit Test) và kiểm thử chức năng (Functional Test) cho các luồng cốt lõi (đặt hàng, trừ tồn kho, phân quyền, điều phối chi nhánh).
+
+================================================================================
+PHẦN 5: KẾT LUẬN & HƯỚNG PHÁT TRIỂN (SLIDES 18–19)
+================================================================================
+
+Slide 18: Tổng kết & Hạn chế
+- Đạt được: Hệ thống chạy ổn định, giải quyết đồng bộ bài toán đa chi nhánh, bảo mật RBAC, tích hợp AI và gợi ý cá nhân hóa.
+- Hạn chế: Chưa tích hợp cổng thanh toán tự động đối soát webhook thực tế; dữ liệu mẫu ở quy mô vừa.
+
+Slide 19: Hướng phát triển & Cảm ơn
+- Hướng phát triển: Tối ưu lưu trữ ảnh lên Cloud (S3/Cloudinary) thay vì BLOB; tích hợp thanh toán trực tuyến (VNPay/MoMo); triển khai Docker/CI-CD.
+- Lời cảm ơn & Mời hội đồng đặt câu hỏi (Q&A).
