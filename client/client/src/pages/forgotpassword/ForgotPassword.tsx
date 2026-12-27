@@ -1,13 +1,16 @@
+// Import React, axios gọi API, Link điều hướng và CSS module của trang quên mật khẩu
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import styles from './ForgotPassword.module.css';
 
 const ForgotPassword: React.FC = () => {
+  // State lưu email người dùng nhập, thông báo phản hồi và trạng thái đã gửi yêu cầu
   const [email, setEmail] = useState<string>('');
   const [message, setMessage] = useState<string>('');
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
 
+  // Xử lý submit form quên mật khẩu: gửi query param email tới endpoint /auth/forgot-password
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -24,6 +27,7 @@ const ForgotPassword: React.FC = () => {
     }
   };
 
+  // Render form nhập email hoặc thông báo đã gửi liên kết đặt lại mật khẩu
   return (
     <div className={styles.forgotContainer}>
       <h2 className={styles.title}>Quên Mật Khẩu</h2>
@@ -49,7 +53,9 @@ const ForgotPassword: React.FC = () => {
       ) : (
         <p className={styles.message}>Đã gửi email xác nhận, hãy kiểm tra email của bạn.</p>
       )}
+      {/* Hiển thị thông báo lỗi nếu gửi thất bại */}
       {message && !isSubmitted && <p className={styles.message}>{message}</p>}
+      {/* Liên kết quay lại trang đăng nhập */}
       <div className={styles.backToLogin}>
         <Link to="/login">Quay lại đăng nhập</Link>
       </div>

@@ -1,7 +1,9 @@
 // src/App.tsx
+// Import thư viện React, CSS tổng và các thành phần định tuyến từ react-router-dom
 import React from 'react';
 import './App.css';
 import { Routes, Route } from 'react-router-dom';
+// Import các component trang công khai, trang tài khoản, bảo vệ route và khu vực quản trị (admin)
 import Layout from './components/layout/Layout';
 import Home from './components/home/Home';
 import CategoryPage from './pages/category/CategoryPage';
@@ -27,11 +29,13 @@ import EditProductForm from './admin/EditProduct';
 import ChatbotAssistant from './components/ChatbotAssistant';
 import StoreLocatorPage from './pages/store/StoreLocatorPage';
 import BranchManagementPage from './admin/BranchManagementPage';
+// Component App định nghĩa toàn bộ cấu trúc định tuyến (Routing) cho người dùng và trang quản trị
 const App: React.FC = () => {
   return (
     <Routes>
       {/* Route gốc sử dụng Layout cho người dùng */}
       <Route path="/" element={<Layout />}>
+        {/* Các trang công khai: Trang chủ, danh mục, tìm kiếm, đăng nhập/đăng ký, chi tiết SP, giỏ hàng, thanh toán, đơn hàng, cửa hàng */}
         <Route index element={<Home />} />
         <Route path="danh-muc/:category" element={<CategoryPage />} />
         {/* Route tìm kiếm sản phẩm dùng chung CategoryPage với query ?q= */}
@@ -46,6 +50,7 @@ const App: React.FC = () => {
         <Route path="stores" element={<StoreLocatorPage />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        {/* Route tài khoản cá nhân được bọc bởi ProtectedRoute để yêu cầu đăng nhập */}
         <Route 
           path="account" 
           element={
@@ -55,7 +60,7 @@ const App: React.FC = () => {
           } 
         />
       </Route>
-       {/* Route cho admin */}
+       {/* Nhóm route quản trị (/admin): kiểm tra vai trò ROLE_ADMIN hoặc ROLE_EMPLOYEE qua ProtectedRoute */}
        <Route 
         path="/admin" 
         element={
@@ -64,6 +69,7 @@ const App: React.FC = () => {
           </ProtectedRoute>
         }
       >
+        {/* Các trang con trong khu vực Admin: danh mục, sản phẩm, đơn hàng, chi nhánh và tài khoản */}
         {/* Đặt path của child route là "add-category" */}
         <Route path="add-category" element={<AddCategoryForm />} />
         <Route path="all-products" element={<AllProducts />} />

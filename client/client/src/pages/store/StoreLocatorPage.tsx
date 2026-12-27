@@ -1,9 +1,11 @@
+// Import React hooks, hàm lấy danh sách chi nhánh từ API, component bản đồ và CSS
 import React, { useEffect, useState } from 'react';
 import { Branch, fetchActiveBranches } from '../../service/apiService';
 import StoreMap from '../../components/map/StoreMap';
 import './StoreLocatorPage.css';
 
 const StoreLocatorPage: React.FC = () => {
+  // States lưu danh sách chi nhánh, chi nhánh đang chọn, vị trí người dùng và khoảng cách tính được
   const [branches, setBranches] = useState<Branch[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(1);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number; label?: string } | null>(null);
@@ -11,6 +13,7 @@ const StoreLocatorPage: React.FC = () => {
   const [locationError, setLocationError] = useState<string>('');
   const [calculatedDistances, setCalculatedDistances] = useState<{ [branchId: number]: number }>({});
 
+  // Gọi API backend lấy danh sách các chi nhánh đang hoạt động khi component mount
   useEffect(() => {
     fetchActiveBranches().then((data) => {
       setBranches(data);
@@ -35,6 +38,7 @@ const StoreLocatorPage: React.FC = () => {
     return Math.round(R * c * 10) / 10;
   };
 
+  // Định vị vị trí hiện tại qua GPS trình duyệt (hoặc fallback vị trí mẫu) để tìm chi nhánh gần nhất
   const handleFindNearest = () => {
     if (!navigator.geolocation) {
       setLocationError('Trình duyệt của bạn không hỗ trợ định vị GPS.');
@@ -95,6 +99,7 @@ const StoreLocatorPage: React.FC = () => {
     );
   };
 
+  // Render tiêu đề, nút định vị, danh sách chi nhánh bên trái và bản đồ tương tác bên phải
   return (
     <div className="store-locator-page">
       <div className="locator-header">

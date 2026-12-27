@@ -1,0 +1,147 @@
+================================================================================
+GIẢI THÍCH TƯỜNG TẬN TẤT CẢ CÁC LUỒNG HOẠT ĐỘNG CỦA DỰ ÁN (FRONTEND <-> BACKEND)
+================================================================================
+Cấu trúc mô tả theo dạng:
+  [Hành động của người dùng ở Trang/Component FE]
+    --> [FE xử lý & gọi API nào (axios / fetch / apiService)]
+    --> [BE tiếp nhận & xử lý (Controller -> Service -> DB)]
+    --> [Kết quả trả về & FE cập nhật giao diện]
+
+--------------------------------------------------------------------------------
+1. LUỒNG XÁC THỰC & TÀI KHOẢN (AUTH & ACCOUNT)
+--------------------------------------------------------------------------------
+
+1.1. Đăng nhập (LoginPage.tsx)
+- Khi bạn mở trang /login:
+  + useEffect trong LoginPage.tsx kiểm tra localStorage.getItem('accessToken').
+  + Nếu có token, FE gọi fetch('POST http://localhost:8080/auth/introspect') gửi kèm { token } để kiểm tra token còn hạn không.
+  + Nếu hợp lệ (data.valid === true), FE giải mã JWT (jwtDecode) lấy roles: nếu có ROLE_ADMIN hoặc ROLE_EMPLOYEE thì chuyển hướng sang /admin, ngược lại sang /.
+- Khi bạn nhập username/password và bấm "Đăng nhập":
+  + LoginPage.tsx gọi fetch('POST http://localhost:8080/auth/login') với body { username, password }.
+  + BE xác thực tài khoản, tạo cặp accessToken & refreshToken trả về trong response.data.
+  + FE lưu accessToken, refreshToken vào localStorage và điều hướng theo role.
+
+1.2. Đăng ký tài khoản (Register.tsx)
+- Khi bạn điền form đăng ký và bấm "Đăng ký":
+  + FE kiểm tra hợp lệ phía client (mật khẩu khớp, định dạng ngày sinh ISO...).
+  + Register.tsx gọi axios.post('http://localhost:8080/users/register') với payload { user: {...}, roleName: "ROLE_USER" }.
+  + BE tạo user mới, mã hóa mật khẩu, gán quyền ROLE_USER và lưu vào DB.
+  + Thành công -> FE thông báo và chuyển hướng về trang /login.
+
+1.3. Quên mật khẩu & Đặt lại mật khẩu (ForgotPassword.tsx -> ResetPassword.tsx)
+- Ở trang Quên mật khẩu (ForgotPassword.tsx):
+  + Bạn nhập email và bấm gửi -> FE gọi API BE gửi mã/link đặt lại mật khẩu qua email.
+- Ở trang Đặt lại mật khẩu (ResetPassword.tsx):
+  + Bạn nhập mật khẩu mới -> FE gọi API BE xác nhận token/OTP và cập nhật mật khẩu mới vào DB.
+
+1.4. Xem & Chỉnh sửa hồ sơ, Đổi mật khẩu (UserAccount.tsx, EditProfilePage.tsx, ChangePassword.tsx)
+- Khi bạn vào trang Tài khoản (UserAccount.tsx) hoặc Sửa hồ sơ (EditProfilePage.tsx):
+  + FE lấy username từ JWT trong localStorage, gọi GET http://localhost:8080/users/username/{username} kèm header Authorization: Bearer <token>.
+  + BE trả về thông tin user (họ tên, email, SĐT, địa chỉ...) để hiển thị lên form.
+  + Khi bạn bấm "Lưu" ở EditProfilePage.tsx -> FE gửi PUT/POST cập nhật thông tin user lên BE kèm Bearer token.
+- Khi bạn đổi mật khẩu ở ChangePassword.tsx:
+  + FE gửi mật khẩu cũ & mật khẩu mới lên BE kèm Bearer token -> BE kiểm tra mật khẩu cũ và cập nhật mật khẩu mới.
+
+1.5. Bảo vệ route Admin (ProtectedRoute.tsx)
+- Khi bạn truy cập các đường dẫn /admin/*:
+  + ProtectedRoute.tsx đọc accessToken từ localStorage, giải mã role. Nếu chưa đăng nhập hoặc không phải Admin/Employee thì chặn và chuyển hướng về /login hoặc /.
+
+--------------------------------------------------------------------------------
+2. LUỒNG HIỂN THỊ & TÌM KIẾM SẢN PHẨM (HOME, CATEGORY, PRODUCT)
+--------------------------------------------------------------------------------
+
+2.1. Trang chủ & Sản phẩm mới (Home.tsx, NewProducts.tsx)
+- Khi bạn vào Trang chủ (/):
+  + NewProducts.tsx chạy useEffect gọi axios.get('http://localhost:8080/categories/all') để lấy danh sách danh mục.
+  + Khi chọn một danh mục, FE gọi API lấy danh sách sản phẩm thuộc danh mục đó từ BE để hiển thị.
+
+2.2. Danh sách sản phẩm, Lọc theo danh mục & Tìm kiếm (ProductList.tsx, CategoryPage.tsx, SearchOverlay.tsx)
+- Khi bạn gõ từ khóa vào thanh tìm kiếm (SearchOverlay.tsx):
+  + FE điều hướng sang /products?q=<từ_khóa>.
+- Tại ProductList.tsx:
+  + Dựa vào URL params (category hoặc ?q=), FE gọi axios.get tới một trong các endpoint:
+    * GET http://localhost:8080/products/search (khi có từ khóa ?q=)
+    * GET http://localhost:8080/products/category (khi lọc theo danh mục)
+    * GET http://localhost:8080/products/all (khi xem tất cả)
+    kèm tham số phân trang (page, size).
+  + BE truy vấn DB và trả về danh sách sản phẩm phân trang; FE hỗ trợ sắp xếp (giá tăng/giảm) ở client-side.
+
+2.3. Chi tiết sản phẩm, Đánh giá, Tóm tắt AI & Gợi ý (ProductDetailPage.tsx, RecommendedProducts.tsx)
+- Khi bạn bấm vào một sản phẩm (mở /product/:id):
+  + ProductDetailPage.tsx gọi đồng thời các API:
+    * GET http://localhost:8080/products/{id}: Lấy thông tin chi tiết sản phẩm, ảnh, size, màu sắc, tồn kho.
+    * fetchProductReviews(id) trong apiService.ts (GET /api/v1/reviews/product/{id}): Lấy danh sách đánh giá & điểm trung bình.
+    * recordProductView(id): Ghi nhận lượt xem sản phẩm lên BE (phục vụ gợi ý).
+    * fetchRelatedProducts(id) / RecommendedProducts.tsx: Lấy danh sách sản phẩm tương tự/gợi ý từ BE.
+  + Nếu bạn bấm nút "Tóm tắt đánh giá bằng AI":
+    * handleAiSummarizeReviews() gọi axios.get('http://localhost:8080/api/v1/reviews/product/{id}/ai-summary').
+    * BE gom các bình luận, gọi Gemini AI để tóm tắt ưu/nhược điểm và trả về đoạn văn bản hiển thị lên UI.
+  + Nếu bạn viết bình luận, chọn số sao và bấm "Gửi đánh giá":
+    * FE gọi submitProductReview(payload, token) trong apiService.ts (POST /api/v1/reviews) gửi kèm số sao, nội dung, tùy chọn ẩn danh và Bearer token (nếu đã đăng nhập).
+    * BE lưu review vào DB, FE tải lại danh sách đánh giá.
+
+--------------------------------------------------------------------------------
+3. LUỒNG GIỎ HÀNG & ĐẶT HÀNG / THANH TOÁN (CART -> PAY -> ORDER)
+--------------------------------------------------------------------------------
+
+3.1. Thêm vào giỏ & Quản lý giỏ hàng (ProductDetailPage.tsx, CartOverlay.tsx, CartList.tsx)
+- Khi bạn chọn size/màu và bấm "Thêm vào giỏ hàng" ở ProductDetailPage.tsx:
+  + Giỏ hàng được lưu trực tiếp trong localStorage của trình duyệt (cùng với sự kiện cập nhật để Header/CartOverlay hiển thị số lượng mới).
+- Ở CartOverlay.tsx (giỏ hàng trượt bên) hoặc CartList.tsx (trang /cart):
+  + Bạn có thể tăng/giảm số lượng hoặc xóa sản phẩm -> cập nhật lại localStorage.
+  + Khi bấm "Thanh toán", FE chuyển sang trang /pay (pay.tsx).
+
+3.2. Trang Thanh toán & Định tuyến chi nhánh tối ưu (pay.tsx)
+- Khi bạn vào trang /pay:
+  + pay.tsx kiểm tra token qua POST /auth/introspect (nếu hết hạn thì thử POST /auth/refresh-token).
+  + Nếu đã đăng nhập, FE gọi GET /users/username/{username} để tự động điền họ tên, SĐT, địa chỉ giao hàng.
+  + FE gọi fetchActiveBranches() lấy danh sách các chi nhánh cửa hàng đang hoạt động từ BE.
+  + Khi bạn nhập địa chỉ hoặc chọn vị trí, FE gọi checkOptimalBranch() (kèm tọa độ geocode) lên BE để tìm chi nhánh gần nhất còn đủ hàng giao.
+- Khi bạn bấm "Đặt hàng":
+  + pay.tsx gọi POST http://localhost:8080/orders/create kèm Bearer token và payload gồm:
+    * order: thông tin người nhận, địa chỉ, phương thức thanh toán (COD hoặc VietQR), chi nhánh xử lý.
+    * orderDetails: danh sách sản phẩm, số lượng, giá.
+  + BE kiểm tra tồn kho, trừ kho, tạo đơn hàng trong DB và trả về mã đơn hàng.
+  + Nếu chọn COD: FE xóa giỏ hàng trong localStorage và chuyển sang trang xác nhận (order-confirmation.tsx).
+  + Nếu chọn chuyển khoản VietQR:
+    * FE gọi createQrPayment() lấy mã QR thanh toán từ BE và mở Modal hiển thị QR.
+    * FE chạy polling checkPaymentStatus() định kỳ hỏi BE xem đơn đã được thanh toán chưa (hoặc dùng nút mô phỏng simulatePaymentSuccess() khi test).
+    * Khi BE xác nhận đã thanh toán -> FE chuyển sang trang xác nhận đơn hàng.
+
+3.3. Xem lịch sử & Hủy đơn hàng (ListOrder.tsx)
+- Khi bạn vào trang Đơn hàng của tôi (/orders):
+  + ListOrder.tsx giải mã JWT lấy username, gọi GET http://localhost:8080/orders/by-user/{username} kèm Bearer token.
+  + BE trả về danh sách đơn hàng kèm trạng thái (Chờ xác nhận, Đang giao, Hoàn thành, Đã hủy...).
+- Khi bạn bấm "Hủy đơn":
+  + FE gọi PUT http://localhost:8080/orders/{orderId}/cancel?username=... kèm Bearer token.
+  + BE kiểm tra điều kiện, cập nhật trạng thái đơn sang Đã hủy và hoàn lại tồn kho.
+- Nếu đơn hàng chưa thanh toán VietQR, bạn có thể bấm thanh toán lại ngay tại ListOrder.tsx (mở lại Modal QR + polling trạng thái).
+
+--------------------------------------------------------------------------------
+4. LUỒNG TÌM CỬA HÀNG & CHATBOT AI (STORE LOCATOR & CHATBOT)
+--------------------------------------------------------------------------------
+
+4.1. Tìm cửa hàng gần nhất (StoreLocatorPage.tsx, StoreMap.tsx)
+- Khi bạn vào trang Hệ thống cửa hàng:
+  + StoreLocatorPage.tsx gọi fetchActiveBranches() lấy danh sách chi nhánh từ BE.
+  + Trình duyệt xin quyền GPS (hoặc dùng vị trí mặc định), tính khoảng cách Haversine từ bạn tới từng chi nhánh, sắp xếp gần -> xa và truyền tọa độ sang StoreMap.tsx để vẽ bản đồ.
+
+4.2. Trợ lý ảo Chatbot AI (ChatbotAssistant.tsx, geminiService.ts)
+- Khi bạn mở khung chat và gửi câu hỏi:
+  + ChatbotAssistant.tsx gửi tin nhắn qua geminiService.ts / API BE.
+  + BE/Gemini xử lý ngữ cảnh sản phẩm/cửa hàng và trả về câu trả lời hiển thị trong khung chat.
+
+--------------------------------------------------------------------------------
+5. LUỒNG QUẢN TRỊ ADMIN (ADMIN DASHBOARD)
+--------------------------------------------------------------------------------
+Tất cả các trang trong src/admin/* đều yêu cầu Bearer token có quyền ROLE_ADMIN hoặc ROLE_EMPLOYEE:
+
+- AdminPage.tsx & AdminLayout.tsx: Khung giao diện quản trị và thống kê tổng quan.
+- AddCategoryForm.tsx: Nhập tên danh mục mới -> gọi API POST lên BE để thêm danh mục vào DB.
+- AllProductsAdmin.tsx: Gọi API lấy toàn bộ sản phẩm hiển thị dạng bảng, hỗ trợ tìm kiếm và xóa sản phẩm.
+- AddProductForm.tsx: Nhập thông tin sản phẩm, upload ảnh, chọn danh mục/chi nhánh -> gửi FormData/JSON lên BE tạo sản phẩm mới.
+- EditProduct.tsx: Tải thông tin sản phẩm theo ID -> cho phép sửa giá, mô tả, ảnh, tồn kho -> gửi PUT lên BE cập nhật.
+- OrderPage.tsx: Lấy danh sách tất cả đơn hàng của khách -> Admin xem chi tiết và gọi PUT cập nhật trạng thái đơn (Duyệt -> Đang giao -> Hoàn thành).
+- UserManagementPage.tsx: Lấy danh sách tài khoản người dùng -> Admin xem, khóa/mở khóa hoặc phân quyền user.
+- BranchManagementPage.tsx: Quản lý danh sách chi nhánh cửa hàng (thêm/sửa/bật-tắt trạng thái hoạt động của chi nhánh).
+================================================================================

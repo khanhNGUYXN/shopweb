@@ -1,13 +1,16 @@
+// Import React hooks, Link điều hướng, axios gọi API backend và CSS Module
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import styles from './NewProducts.module.css';
 
+// Interface mô tả thông tin danh mục sản phẩm
 interface Category {
   id: number;
   name: string;
 }
 
+// Interface mô tả dữ liệu sản phẩm hiển thị trong danh sách sản phẩm mới
 interface Product {
   id: number;
   name: string;
@@ -16,11 +19,13 @@ interface Product {
 }
 
 const NewProducts: React.FC = () => {
+  // State lưu danh sách danh mục, tab danh mục đang chọn, danh sách sản phẩm và trạng thái tải
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
+  // Gọi API GET /categories/all lấy danh sách danh mục từ backend và mặc định chọn danh mục đầu tiên
   useEffect(() => {
     axios
       .get('http://localhost:8080/categories/all')
@@ -36,6 +41,7 @@ const NewProducts: React.FC = () => {
       });
   }, []);
 
+  // Gọi API GET /products/category với params (name, page=0, size=3) mỗi khi tab danh mục thay đổi
   useEffect(() => {
     if (!selectedCategory) return;
     setLoading(true);
@@ -54,14 +60,17 @@ const NewProducts: React.FC = () => {
       });
   }, [selectedCategory]);
 
+  // Handler chuyển tab danh mục: xóa tạm danh sách cũ và cập nhật selectedCategory
   const handleCategoryChange = (catName: string) => {
     setProducts([]);
     setSelectedCategory(catName);
   };
 
+  // Render khối Sản phẩm mới gồm các tab danh mục, lưới sản phẩm và nút Xem thêm
   return (
     <div className={styles.newProducts}>
       <h2>Sản phẩm mới</h2>
+      {/* Thanh tab chọn danh mục */}
       <div className={styles.categoryTabs}>
         {categories.map((cat) => (
           <button
@@ -74,6 +83,7 @@ const NewProducts: React.FC = () => {
         ))}
       </div>
 
+      {/* Danh sách 3 sản phẩm thuộc danh mục đang chọn */}
       <div className={styles.productList}>
         {loading ? (
           <p>Loading...</p>
@@ -94,6 +104,7 @@ const NewProducts: React.FC = () => {
         )}
       </div>
 
+      {/* Nút chuyển đến trang xem tất cả sản phẩm của danh mục đang chọn */}
       <div className={styles.seeMore}>
         <Link to={`/danh-muc/${selectedCategory}`} className={styles.btn}>
           Xem thêm

@@ -1,8 +1,10 @@
+// Import React hooks, axios, CSS Module và hàm fetchActiveBranches từ apiService
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import styles from './BranchManagementPage.module.css';
 import { Branch, fetchActiveBranches } from '../service/apiService';
 
+// Interface mô tả thông tin sản phẩm và bản ghi tồn kho tại chi nhánh
 interface ProductInfo {
   id: number;
   name: string;
@@ -22,12 +24,15 @@ interface InventoryItem {
 }
 
 const BranchManagementPage: React.FC = () => {
+  // State quản lý tab hiện tại, danh sách chi nhánh, tồn kho đang xem và chỉnh sửa số lượng
   const [activeTab, setActiveTab] = useState<'branches' | 'inventory' | 'transfer'>('branches');
   const [branches, setBranches] = useState<Branch[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState<number>(1);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [loadingInventory, setLoadingInventory] = useState<boolean>(false);
   const [searchKeyword, setSearchKeyword] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const itemsPerPage = 10;
   const [editingStocks, setEditingStocks] = useState<{ [productId: number]: number }>({});
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -38,8 +43,10 @@ const BranchManagementPage: React.FC = () => {
   const [transferQuantity, setTransferQuantity] = useState<number>(1);
   const [isSubmittingTransfer, setIsSubmittingTransfer] = useState<boolean>(false);
 
+  // Lấy accessToken từ localStorage để xác thực Bearer token khi gọi API chi nhánh/kho
   const token = localStorage.getItem('accessToken') || '';
 
+  // Tải danh sách chi nhánh đang hoạt động khi component mount để thiết lập chi nhánh mặc định
   useEffect(() => {
     fetchActiveBranches().then((data) => {
       setBranches(data);
@@ -53,7 +60,7 @@ const BranchManagementPage: React.FC = () => {
     });
   }, []);
 
-  // Fetch tồn kho khi chọn chi nhánh hoặc chuyển tab inventory
+  // Gọi API GET /branches/{branchId}/inventory (kèm Bearer token) để tải tồn kho của chi nhánh được chọn
   const fetchBranchInventory = (branchId: number) => {
     setLoadingInventory(true);
     axios
@@ -76,13 +83,14 @@ const BranchManagementPage: React.FC = () => {
       });
   };
 
+  // Tự động tải lại tồn kho khi đổi chi nhánh hoặc chuyển sang tab tồn kho/điều chuyển
   useEffect(() => {
     if (activeTab === 'inventory' || activeTab === 'transfer') {
       fetchBranchInventory(selectedBranchId);
     }
   }, [selectedBranchId, activeTab]);
 
-  // Cập nhật tồn kho sản phẩm tại chi nhánh
+  // Cập nhật tồn kho sản phẩm tại chi nhánh qua API PUT /branches/{branchId}/inventory/{productId}
   const handleUpdateStock = (productId: number) => {
     const qty = editingStocks[productId];
     if (qty === undefined || qty < 0) {
@@ -106,7 +114,7 @@ const BranchManagementPage: React.FC = () => {
       });
   };
 
-  // Xử lý điều chuyển kho
+  // Xử lý điều chuyển hàng nội bộ qua API POST /branches/transfer-inventory với payload { fromBranchId, toBranchId, productId, quantity }
   const handleTransferSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!transferProductId) {
@@ -152,14 +160,22 @@ const BranchManagementPage: React.FC = () => {
       });
   };
 
+  // Lọc danh sách tồn kho theo từ khóa tìm kiếm và phân trang (10 sản phẩm/trang)
   const filteredInventory = inventory.filter((item) =>
     item.product?.name?.toLowerCase().includes(searchKeyword.toLowerCase())
+  );
+  const totalPages = Math.max(1, Math.ceil(filteredInventory.length / itemsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedInventory = filteredInventory.slice(
+    (safeCurrentPage - 1) * itemsPerPage,
+    safeCurrentPage * itemsPerPage
   );
 
   const selectedProductInFromBranch = inventory.find(
     (i) => i.product.id === Number(transferProductId)
   );
 
+  // Render giao diện quản lý đa chi nhánh gồm thanh thông báo, điều hướng 3 tab và nội dung từng tab
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -273,6 +289,7 @@ const BranchManagementPage: React.FC = () => {
                 Không tìm thấy sản phẩm nào trong kho của chi nhánh này.
               </p>
             ) : (
+              <>
               <table className={styles.inventoryTable}>
                 <thead>
                   <tr>
@@ -284,7 +301,7 @@ const BranchManagementPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredInventory.map((item) => (
+                  {paginatedInventory.map((item) => (
                     <tr key={item.id}>
                       <td>#{item.product.id}</td>
                       <td>
@@ -321,6 +338,30 @@ const BranchManagementPage: React.FC = () => {
                   ))}
                 </tbody>
               </table>
+              {totalPages > 1 && (
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginTop: '16px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage === 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    style={{ padding: '6px 12px', cursor: safeCurrentPage === 1 ? 'not-allowed' : 'pointer', borderRadius: '4px', border: '1px solid #cbd5e1', background: '#fff' }}
+                  >
+                    Trang trước
+                  </button>
+                  <span style={{ fontSize: '14px', color: '#475569' }}>
+                    Trang <strong>{safeCurrentPage}</strong> / {totalPages} ({filteredInventory.length} sản phẩm)
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage === totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    style={{ padding: '6px 12px', cursor: safeCurrentPage === totalPages ? 'not-allowed' : 'pointer', borderRadius: '4px', border: '1px solid #cbd5e1', background: '#fff' }}
+                  >
+                    Trang sau
+                  </button>
+                </div>
+              )}
+              </>
             )}
           </div>
         </div>

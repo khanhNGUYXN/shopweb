@@ -1,3 +1,4 @@
+// Import React hooks, Router, giải mã JWT, kiểm tra địa chỉ, API service và bản đồ chi nhánh
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
@@ -16,6 +17,7 @@ import {
 } from "../../service/apiService";
 import StoreMap from "../../components/map/StoreMap";
 
+// Kiểu dữ liệu sản phẩm trong giỏ hàng, thông tin người nhận và payload JWT
 interface Product {
   productId: number;
   name: string;
@@ -37,6 +39,7 @@ interface TokenPayload {
 }
 
 const Checkout: React.FC = () => {
+  // States lưu giỏ hàng, thông tin giao hàng, phương thức thanh toán và trạng thái gửi đơn
   const [products, setProducts] = useState<Product[]>([]);
   const [userInfo, setUserInfo] = useState<UserData>({
     full_name: "",
@@ -69,7 +72,7 @@ const Checkout: React.FC = () => {
 
   const navigate = useNavigate();
 
-  // Kiểm tra xác thực token người dùng
+  // Kiểm tra tính hợp lệ của accessToken/refreshToken với backend và làm mới token nếu cần
   useEffect(() => {
     const checkAuth = async () => {
       const accessToken = localStorage.getItem("accessToken");
@@ -81,6 +84,7 @@ const Checkout: React.FC = () => {
       }
 
       try {
+        // Gọi API POST /auth/introspect để kiểm tra accessToken còn hiệu lực hay không
         const accessResponse = await fetch("http://localhost:8080/auth/introspect", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -100,6 +104,7 @@ const Checkout: React.FC = () => {
           return;
         }
 
+        // Nếu accessToken hết hạn, kiểm tra refreshToken qua POST /auth/introspect
         const refreshResponse = await fetch("http://localhost:8080/auth/introspect", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -109,6 +114,7 @@ const Checkout: React.FC = () => {
         if (refreshResponse.ok) {
           const refreshData = await refreshResponse.json();
           if (refreshData.valid) {
+            // Gọi API POST /auth/refresh-token để lấy cặp token mới và lưu vào localStorage
             const tokenResponse = await fetch("http://localhost:8080/auth/refresh-token", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -135,7 +141,7 @@ const Checkout: React.FC = () => {
     checkAuth();
   }, [navigate]);
 
-  // Lấy danh sách sản phẩm từ localStorage và danh sách chi nhánh
+  // Lấy danh sách sản phẩm từ localStorage và tải danh sách chi nhánh đang hoạt động từ backend
   useEffect(() => {
     const storedProducts = localStorage.getItem("cart");
     if (storedProducts) {
@@ -144,18 +150,20 @@ const Checkout: React.FC = () => {
     fetchActiveBranches().then((b) => setAllBranches(b));
   }, []);
 
-  // Hàm kiểm tra định tuyến chi nhánh tối ưu
+  // Chuyển đổi địa chỉ sang tọa độ và gọi backend tìm chi nhánh tối ưu gần nhất còn đủ hàng
   const handleCheckBranchRouting = async (addressToCheck?: string) => {
     const targetAddress = (addressToCheck !== undefined ? addressToCheck : userInfo.address || "").trim();
     if (!targetAddress || products.length === 0) return;
 
     setIsCheckingBranch(true);
     try {
+      // Geocode địa chỉ sang lat/lng (mặc định Hà Nội nếu không phân giải được)
       const coords = await geocodeAddress(targetAddress);
       const lat = coords?.lat || 21.0285;
       const lng = coords?.lng || 105.8542;
       setUserCoords({ lat, lng });
 
+      // Gọi API backend kiểm tra tồn kho và khoảng cách từng chi nhánh cho giỏ hàng hiện tại
       const fulfillmentResult = await checkOptimalBranch({
         address: targetAddress,
         latitude: lat,
@@ -183,7 +191,7 @@ const Checkout: React.FC = () => {
     return () => clearInterval(interval);
   }, [showQrModal, timerSeconds]);
 
-  // Polling tự động kiểm tra trạng thái thanh toán từ backend
+  // Polling tự động gọi API backend kiểm tra trạng thái thanh toán QR mỗi 2.5 giây
   useEffect(() => {
     if (!showQrModal || isPaidSuccess || !qrPaymentData?.orderId) return;
 
@@ -207,7 +215,7 @@ const Checkout: React.FC = () => {
     return () => clearInterval(pollInterval);
   }, [showQrModal, isPaidSuccess, qrPaymentData, navigate]);
 
-  // Lấy thông tin user từ API
+  // Giải mã token lấy username và gọi GET /users/username/{username} để điền sẵn thông tin người nhận
   const getUserInfo = (token: string) => {
     try {
       const decodedToken = jwtDecode<TokenPayload>(token);
@@ -293,7 +301,7 @@ const Checkout: React.FC = () => {
     }
   };
 
-  // Hàm xử lý đặt hàng
+  // Kiểm tra dữ liệu đầu vào, tạo payload đơn hàng và gửi POST /orders/create lên backend
   const handleOrder = async (overrideAddress?: string) => {
     setAddressError("");
 
@@ -335,6 +343,7 @@ const Checkout: React.FC = () => {
 
     setIsSubmitting(true);
 
+    // Đóng gói payload gồm thông tin đơn hàng, chi nhánh điều phối (nếu có) và danh sách sản phẩm
     const orderData = {
       order: {
         fullname: userInfo.full_name.trim() || "Khách hàng",
@@ -363,6 +372,7 @@ const Checkout: React.FC = () => {
     };
 
     try {
+      // Gọi API POST /orders/create kèm Bearer token để tạo đơn hàng trên backend
       const response = await fetch("http://localhost:8080/orders/create", {
         method: "POST",
         headers: {
@@ -421,6 +431,7 @@ const Checkout: React.FC = () => {
     }
   };
 
+  // Render giao diện thanh toán: cột trái nhập thông tin & thanh toán, cột phải tóm tắt giỏ hàng, kèm 2 modal
   return (
     <div className="checkout-container">
       {/* Pay1 - Thông tin giao hàng */}

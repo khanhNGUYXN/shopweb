@@ -1,3 +1,4 @@
+// Import React hooks, router navigation, axios gọi API backend và thư viện render Markdown
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -11,8 +12,10 @@ import mess from '../asset/image/messenger.png';
 // Backend mới gọi Gemini API với key được bảo mật trong .properties
 // ================================================================
 
+// URL gốc của backend Spring Boot (ưu tiên biến môi trường REACT_APP_API_URL)
 const BACKEND_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
 
+// Interface mô tả sản phẩm gợi ý trả về từ API chatbot
 interface SuggestedProduct {
     id: number;
     name: string;
@@ -21,6 +24,7 @@ interface SuggestedProduct {
     categoryName?: string;
 }
 
+// Interface mô tả cấu trúc một tin nhắn trong khung chat
 interface Message {
     text: string;
     sender: 'user' | 'ai';
@@ -71,6 +75,7 @@ function extractSearchKeyword(text: string): string | null {
 }
 
 function ChatbotAssistant() {
+    // Hooks điều hướng, đọc URL hiện tại và quản lý state giao diện chat
     const location = useLocation();
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
@@ -98,7 +103,7 @@ function ChatbotAssistant() {
         }
     }, [isOpen]);
 
-    /** Đóng session khi user logout */
+    /** Đóng session khi user logout: gọi POST /api/v1/chatbot/close-session để dọn phiên trên backend */
     const closeSession = useCallback(async () => {
         const sid = sessionStorage.getItem('chatSessionId');
         if (!sid) return;
@@ -117,12 +122,15 @@ function ChatbotAssistant() {
         return () => window.removeEventListener('user-logout', handleLogout);
     }, [closeSession]);
 
+    // Handler bật/tắt cửa sổ chatbot
     const toggleChat = () => setIsOpen(!isOpen);
 
+    // Handler cập nhật nội dung ô nhập tin nhắn
     const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         setInputText(event.target.value);
     };
 
+    // Handler đọc file ảnh chọn từ máy thành chuỗi base64 để phục vụ Visual Search
     const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -138,6 +146,7 @@ function ChatbotAssistant() {
         event.target.value = '';
     };
 
+    // Hàm gửi tin nhắn (và ảnh tùy chọn) tới backend POST /api/v1/chatbot/chat rồi cập nhật danh sách tin nhắn
     const sendToChatbotApi = async (
         promptText: string,
         displayText?: string,
@@ -154,6 +163,7 @@ function ChatbotAssistant() {
         try {
             const { userId, username } = getCurrentUser();
 
+            // Gọi API chatbot backend kèm sessionId, nội dung chat, thông tin user và dữ liệu ảnh base64
             const response = await axios.post(`${BACKEND_URL}/api/v1/chatbot/chat`, {
                 sessionId: sessionId.current,
                 message: promptText,
@@ -163,6 +173,7 @@ function ChatbotAssistant() {
                 imageMimeType: image?.mimeType || null,
             });
 
+            // Lấy câu trả lời Markdown và danh sách sản phẩm gợi ý từ response.data
             const aiText = response.data?.reply || 'Xin lỗi, tôi không nhận được phản hồi.';
             const products: SuggestedProduct[] = response.data?.products || [];
             setMessages((prev) => [...prev, { text: aiText, sender: 'ai', products }]);
@@ -182,6 +193,7 @@ function ChatbotAssistant() {
         }
     };
 
+    // Handler xử lý khi người dùng bấm Gửi hoặc nhấn Enter
     const handleSendMessage = async () => {
         if ((!inputText.trim() && !selectedImage) || isLoading) return;
 
@@ -210,12 +222,13 @@ function ChatbotAssistant() {
         await sendToChatbotApi(currentInput, currentInput, currentImage);
     };
 
-    /** Gợi ý phối đồ với sản phẩm đang xem ở trang /product/:id */
+    /** Gợi ý phối đồ với sản phẩm đang xem ở trang /product/:id (gọi GET /products/:id lấy tên & danh mục) */
     const handleStyleCurrentProduct = async () => {
         if (!viewingProductId || isLoading) return;
 
         let productDesc = `sản phẩm ID #${viewingProductId}`;
         try {
+            // Lấy chi tiết sản phẩm từ backend để đưa ngữ cảnh chính xác vào prompt gửi AI
             const res = await axios.get(`${BACKEND_URL}/products/${viewingProductId}`);
             const p = res.data?.data || res.data;
             if (p?.name) {
@@ -237,14 +250,17 @@ function ChatbotAssistant() {
         }
     }, [messages, isLoading]);
 
+    // Render nút nổi mở chat và cửa sổ hộp thoại chatbot
     return (
         <div className="chatbot-container">
+            {/* Nút tròn nổi góc màn hình để bật/tắt khung chat */}
             <button className="chatbot-button" onClick={toggleChat} title="Chat với trợ lý AI">
                 <img className="chatbot-img" src={mess} alt="Chatbot" />
             </button>
 
             {isOpen && (
                 <div className="chatbot-window">
+                    {/* Phần đầu cửa sổ chat hiển thị tên trợ lý và nút đóng */}
                     <div className="chatbot-header">
                         <div className="chatbot-header-info">
                             <span className="chatbot-status-dot" />
@@ -256,6 +272,7 @@ function ChatbotAssistant() {
                         <button className="chatbot-close-button" onClick={toggleChat}>&times;</button>
                     </div>
 
+                    {/* Danh sách tin nhắn hội thoại và thẻ sản phẩm gợi ý từ AI */}
                     <div className="chatbot-messages" ref={chatContainerRef}>
                         {messages.map((msg, index) => (
                             <div key={index} className={`message ${msg.sender} ${msg.error ? 'error' : ''}`}>
@@ -324,6 +341,7 @@ function ChatbotAssistant() {
                         </div>
                     )}
 
+                    {/* Khung xem trước ảnh đã chọn trước khi gửi Visual Search */}
                     {selectedImage && (
                         <div className="chatbot-image-preview">
                             <img src={selectedImage.preview} alt="Preview" />
@@ -339,6 +357,7 @@ function ChatbotAssistant() {
                         </div>
                     )}
 
+                    {/* Thanh nhập câu hỏi, nút tải ảnh và nút gửi tin nhắn */}
                     <div className="chatbot-input">
                         <input
                             ref={fileInputRef}

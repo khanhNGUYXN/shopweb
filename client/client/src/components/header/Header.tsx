@@ -1,3 +1,4 @@
+// Import React hooks, icon giao diện, router, jwtDecode, các overlay và service gọi API danh mục
 import React, { useEffect, useState, useCallback  } from 'react';
 import { FaSearch, FaShoppingCart, FaBars } from 'react-icons/fa';
 import { useNavigate, Link } from 'react-router-dom';
@@ -8,7 +9,7 @@ import MenuOverlay from '../menu/MenuOverlay';
 import { fetchCategories, Category, Product } from '../../service/apiService';
 import './Header.css';
 
-// Hàm debounce đơn giản
+// Hàm debounce đơn giản giới hạn tần suất gọi hàm (dùng cho sự kiện scroll)
 const debounce = (func: Function, delay: number) => {
   let timer: ReturnType<typeof setTimeout>;
   return (...args: any[]) => {
@@ -20,6 +21,7 @@ const debounce = (func: Function, delay: number) => {
 };
 
 const Header: React.FC = () => {
+  // State quản lý trạng thái cuộn trang, bật/tắt các overlay, danh mục từ API và số lượng giỏ hàng
   const [scrolled, setScrolled] = useState<boolean>(false);
   const [showSearch, setShowSearch] = useState<boolean>(false);
   const [showCart, setShowCart] = useState<boolean>(false);
@@ -28,7 +30,7 @@ const Header: React.FC = () => {
   const [cartCount, setCartCount] = useState<number>(0);
   const navigate = useNavigate();
 
-  // Lấy danh mục sản phẩm chỉ khi component mount
+  // Gọi API fetchCategories() lấy danh mục sản phẩm từ backend khi component mount
   useEffect(() => {
     let isMounted = true;
     fetchCategories()
@@ -74,14 +76,14 @@ const Header: React.FC = () => {
   const toggleCart = useCallback(() => setShowCart(prev => !prev), []);
   const toggleMenu = useCallback(() => setShowMenu(prev => !prev), []);
 
-  // Kiểm tra token và điều hướng người dùng
+  // Handler kiểm tra tính hợp lệ của accessToken/refreshToken qua API backend (/auth/introspect, /auth/refresh-token) và điều hướng theo role
   const handleUserAvatarClick = useCallback(async () => {
     const accessToken = localStorage.getItem('accessToken');
     const refreshToken = localStorage.getItem('refreshToken');
   
     if (!accessToken) return navigate('/login');
   
-    // Hàm kiểm tra token
+    // Hàm gọi POST /auth/introspect gửi token trong body JSON để backend xác thực hiệu lực
     const checkToken = async (tokenToVerify: string) => {
       try {
         const response = await fetch('http://localhost:8080/auth/introspect', {
@@ -98,6 +100,7 @@ const Header: React.FC = () => {
     try {
       const accessData = await checkToken(accessToken);
       if (accessData?.valid) {
+        // Lấy danh sách role từ phản hồi introspect hoặc fallback giải mã từ JWT accessToken
         let roles: string[] = accessData.roles || [];
         if (!roles.length) {
           try {
@@ -108,7 +111,7 @@ const Header: React.FC = () => {
           }
         }
 
-        // Điều hướng dựa trên vai trò của người dùng
+        // Điều hướng đến trang quản trị nếu là ADMIN/EMPLOYEE, ngược lại vào trang tài khoản khách hàng
         if (roles.includes('ROLE_ADMIN') || roles.includes('ROLE_EMPLOYEE')) {
           return navigate('/admin');
         } else {
@@ -116,7 +119,7 @@ const Header: React.FC = () => {
         }
       }
   
-      // Nếu access token không còn hợp lệ, thử làm mới bằng refresh token
+      // Nếu access token không còn hợp lệ, thử gọi POST /auth/refresh-token để cấp lại cặp token mới
       if (refreshToken) {
         const refreshData = await checkToken(refreshToken);
         if (refreshData?.valid) {
@@ -150,11 +153,13 @@ const Header: React.FC = () => {
     }
   }, [navigate]);
   
+  // Render thanh Header (chế độ thu gọn khi cuộn hoặc đầy đủ ở đầu trang) cùng các overlay tìm kiếm, giỏ hàng, menu
   return (
     <>
       <header className={`header ${scrolled ? 'header--scrolled' : ''}`}>
         <div className="header-container">
           {scrolled ? (
+            /* Giao diện header thu gọn thành 1 hàng khi người dùng cuộn xuống */
             <div className="scrolled-row">
               <div className="logo">
                 <Link to="/">
@@ -199,6 +204,7 @@ const Header: React.FC = () => {
               </div>
             </div>
           ) : (
+            /* Giao diện header mặc định ở đầu trang gồm logo, thanh danh mục và cụm icon */
             <>
               <div className="top-row">
                 <div className="logo">
@@ -247,6 +253,7 @@ const Header: React.FC = () => {
         </div>
       </header>
 
+      {/* Hiển thị các overlay tìm kiếm, giỏ hàng và menu bên tương ứng với state */}
       {showSearch && <SearchOverlay onClose={toggleSearch} />}
       {showCart && <CartOverlay onClose={toggleCart} />}
       <MenuOverlay isOpen={showMenu} onClose={toggleMenu} />

@@ -1,5 +1,7 @@
+// Import axios để gọi trực tiếp Google Gemini Generative Language API
 import axios from 'axios';
 
+// Interface kết quả kiểm tra tính hợp lệ của địa chỉ giao hàng
 export interface AddressValidationResult {
   isValid: boolean;
   reason: string;
@@ -7,6 +9,7 @@ export interface AddressValidationResult {
   source: 'ai' | 'rule';
 }
 
+// Danh sách từ khóa tên tỉnh/thành phố chung chung bị từ chối nếu người dùng không nhập địa chỉ cụ thể
 const GENERIC_KEYWORDS = [
   'hà nội', 'ha noi', 'hn',
   'hồ chí minh', 'ho chi minh', 'tp hcm', 'tp.hcm', 'tphcm', 'hcm', 'sài gòn', 'sai gon',
@@ -23,6 +26,7 @@ const GENERIC_KEYWORDS = [
 /**
  * Kiểm tra địa chỉ bằng bộ quy tắc nhanh (Rule-based & Blacklist)
  */
+// Kiểm tra độ dài, ký tự và từ khóa chung chung trước khi gửi sang AI
 export const checkAddressRuleBased = (address: string): { isValid: boolean; reason: string } => {
   if (!address || !address.trim()) {
     return {
@@ -31,6 +35,7 @@ export const checkAddressRuleBased = (address: string): { isValid: boolean; reas
     };
   }
 
+  // Chuẩn hóa khoảng trắng và chữ thường để so khớp
   const normalized = address.trim().toLowerCase().replace(/\s+/g, ' ');
 
   if (normalized.length < 10) {
@@ -112,6 +117,7 @@ export const validateAddressWithGemini = async (
   }
 
   try {
+    // Gọi API POST tới Google Gemini 2.0 Flash kèm API key qua query param và prompt yêu cầu trả về JSON
     const geminiApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
 
     const promptText = `
@@ -145,6 +151,7 @@ Trả về DUY NHẤT một chuỗi JSON thuần túy (không kèm markdown \`\`
       }
     );
 
+    // Phân tích phản hồi JSON từ Gemini để trả về trạng thái hợp lệ, lý do và địa chỉ gợi ý
     const rawReply =
       response.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
 

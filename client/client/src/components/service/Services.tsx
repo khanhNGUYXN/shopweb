@@ -1,8 +1,10 @@
 // src/components/Services.tsx
+// Import React và stylesheet cho section dịch vụ
 import React from 'react';
 import './Services.css';
 
 const Services: React.FC = () => {
+  // Render section giới thiệu 3 nhóm dịch vụ nổi bật dạng lưới
   return (
     <section className="services container" id="services">
       <h2>Dịch vụ của chúng tôi</h2>

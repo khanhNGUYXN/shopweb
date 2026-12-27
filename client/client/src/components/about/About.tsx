@@ -1,20 +1,24 @@
 // src/components/About.tsx
+// Import React hooks, Link điều hướng, axios gọi API backend và file CSS
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import './About.css';
 
+// Interface mô tả thông tin danh mục sản phẩm trả về từ API
 interface Category {
   id: number;
   name: string;
 }
 
+// Interface mô tả thông tin tối thiểu của sản phẩm lấy ảnh đại diện cho danh mục
 interface Product {
   id: number;
   thumbnail: string;
   // Các trường khác nếu cần
 }
 
+// Interface mô tả dữ liệu hiển thị cho mỗi thẻ danh mục trong slider
 interface AboutItem {
   image: string;
   alt: string;
@@ -22,26 +26,27 @@ interface AboutItem {
 }
 
 const About: React.FC = () => {
+  // State lưu danh sách thẻ danh mục và vị trí trang hiện tại của slider
   const [aboutItems, setAboutItems] = useState<AboutItem[]>([]);
   const [startIndex, setStartIndex] = useState(0);
   const itemsPerPage = 6;
 
-  // Hàm fetch danh mục và lấy sản phẩm đầu tiên của từng danh mục
+  // Gọi API GET /categories/all rồi lần lượt gọi GET /products/category để lấy ảnh sản phẩm đầu tiên của từng danh mục
   useEffect(() => {
-    // Lấy danh mục từ API
+    // Lấy toàn bộ danh mục từ backend
     axios
       .get('http://localhost:8080/categories/all')
       .then((catResponse) => {
-        // Giả sử API trả về { message: "...", data: [ { id, name }, ... ] }
+        // API trả về { message: "...", data: [ { id, name }, ... ] }
         const categories: Category[] = catResponse.data.data;
-        // Với mỗi danh mục, gọi API lấy sản phẩm đầu tiên (size=1)
+        // Với mỗi danh mục, gọi API lấy 1 sản phẩm đại diện (page=0, size=1)
         const promises = categories.map((cat) =>
           axios
             .get('http://localhost:8080/products/category', {
               params: { name: cat.name, page: 0, size: 1 },
             })
             .then((prodResponse) => {
-              // Giả sử API trả về { message: "...", data: { content: [ ... ] } }
+              // API trả về { message: "...", data: { content: [ ... ] } }
               const pageData = prodResponse.data.data;
               const firstProduct: Product | undefined =
                 pageData.content && pageData.content.length > 0
@@ -70,7 +75,7 @@ const About: React.FC = () => {
             })
         );
 
-        // Khi tất cả promise hoàn thành
+        // Chờ toàn bộ request lấy ảnh danh mục hoàn tất rồi cập nhật state
         Promise.all(promises).then((items) => {
           setAboutItems(items);
         });
@@ -80,24 +85,28 @@ const About: React.FC = () => {
       });
   }, []);
 
+  // Handler chuyển sang nhóm danh mục tiếp theo trong slider
   const nextSlide = () => {
     if (startIndex + itemsPerPage < aboutItems.length) {
       setStartIndex(startIndex + itemsPerPage);
     }
   };
 
+  // Handler quay lại nhóm danh mục trước đó trong slider
   const prevSlide = () => {
     if (startIndex - itemsPerPage >= 0) {
       setStartIndex(startIndex - itemsPerPage);
     }
   };
 
-  // Lấy ra các item cần hiển thị dựa trên startIndex
+  // Cắt danh sách item hiển thị trên trang slider hiện tại
   const displayedItems = aboutItems.slice(startIndex, startIndex + itemsPerPage);
 
+  // Render slider các danh mục sản phẩm kèm nút điều hướng trái/phải
   return (
     <section className="about container" id="about">
       <div className="about-slider">
+        {/* Nút lùi slider */}
         <button
           className="slider-btn left"
           onClick={prevSlide}
@@ -106,6 +115,7 @@ const About: React.FC = () => {
           &#9664;
         </button>
 
+        {/* Danh sách các thẻ danh mục hiển thị */}
         <div className="about-items-wrapper">
           {displayedItems.map((item, index) => (
             // Bọc mỗi about-item bằng Link để chuyển hướng theo danh mục
@@ -125,6 +135,7 @@ const About: React.FC = () => {
           ))}
         </div>
 
+        {/* Nút tiến slider */}
         <button
           className="slider-btn right"
           onClick={nextSlide}

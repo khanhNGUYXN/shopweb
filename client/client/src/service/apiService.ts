@@ -1,6 +1,8 @@
 // src/services/apiService.ts
+// Import axios để thực hiện các HTTP request tới backend và dịch vụ bên thứ ba
 import axios from 'axios';
 
+// Interface mô tả dữ liệu Danh mục và Sản phẩm cơ bản
 export interface Category {
     id: number;
     name: string;
@@ -16,6 +18,7 @@ export interface Product {
   price: number;
 }
 
+// Gọi API GET /categories/all để lấy danh sách toàn bộ danh mục từ backend
 export const fetchCategories = async (): Promise<Category[]> => {
     try {
       const response = await axios.get('http://localhost:8080/categories/all');
@@ -28,6 +31,7 @@ export const fetchCategories = async (): Promise<Category[]> => {
   };
   
 
+// Hàm mẫu lấy danh sách sản phẩm từ endpoint giả lập
 export const fetchProducts = async (): Promise<Product[]> => {
   try {
     const response = await axios.get<Product[]>('https://api.example.com/products');
@@ -38,6 +42,8 @@ export const fetchProducts = async (): Promise<Product[]> => {
   }
 };
 
+// ==================== ĐÁNH GIÁ & SẢN PHẨM LIÊN QUAN ====================
+// Các interface định nghĩa cấu trúc đánh giá sản phẩm và payload tạo đánh giá
 export interface ReviewItem {
   id: number;
   productId: number;
@@ -64,6 +70,7 @@ export interface CreateReviewPayload {
   isAnonymous?: boolean;
 }
 
+// Gọi API GET /api/v1/reviews/product/{productId} lấy danh sách và thống kê đánh giá của sản phẩm
 export const fetchProductReviews = async (productId: number): Promise<ProductReviewSummary> => {
   try {
     const response = await axios.get(`http://localhost:8080/api/v1/reviews/product/${productId}`);
@@ -74,6 +81,7 @@ export const fetchProductReviews = async (productId: number): Promise<ProductRev
   }
 };
 
+// Gọi API POST /api/v1/reviews gửi đánh giá mới; đính kèm Bearer accessToken nếu người dùng đã đăng nhập
 export const submitProductReview = async (
   payload: CreateReviewPayload,
   token?: string | null
@@ -88,6 +96,7 @@ export const submitProductReview = async (
   return response.data.data;
 };
 
+// Interface mô tả sản phẩm tương tự trả về từ hệ thống gợi ý
 export interface RelatedProduct {
   id: number;
   name: string;
@@ -99,6 +108,7 @@ export interface RelatedProduct {
   };
 }
 
+// Gọi API GET /api/v1/products/{productId}/related lấy danh sách sản phẩm tương tự theo limit
 export const fetchRelatedProducts = async (
   productId: number,
   limit: number = 4
@@ -114,6 +124,8 @@ export const fetchRelatedProducts = async (
   }
 };
 
+// ==================== THANH TOÁN VIETQR SANDBOX ====================
+// Interface dữ liệu tạo mã QR và trạng thái thanh toán đơn hàng
 export interface QrPaymentData {
   orderId: number;
   amount: number;
@@ -135,22 +147,26 @@ export interface PaymentStatusData {
   message: string;
 }
 
+// Gọi API POST /api/v1/payments/create_qr để khởi tạo mã thanh toán VietQR cho orderId
 export const createQrPayment = async (orderId: number): Promise<QrPaymentData> => {
   const response = await axios.post('http://localhost:8080/api/v1/payments/create_qr', { orderId });
   return response.data.data;
 };
 
+// Gọi API GET /api/v1/payments/check_status/{orderId} để polling kiểm tra trạng thái thanh toán
 export const checkPaymentStatus = async (orderId: number): Promise<PaymentStatusData> => {
   const response = await axios.get(`http://localhost:8080/api/v1/payments/check_status/${orderId}`);
   return response.data.data;
 };
 
+// Gọi API POST /api/v1/payments/simulate_success/{orderId} để giả lập thanh toán thành công (sandbox)
 export const simulatePaymentSuccess = async (orderId: number): Promise<PaymentStatusData> => {
   const response = await axios.post(`http://localhost:8080/api/v1/payments/simulate_success/${orderId}`);
   return response.data.data;
 };
 
-// ==================== MULTI-BRANCH & MAP ROUTING ====================
+// ==================== ĐA CHI NHÁNH & ĐỊNH TUYẾN BẢN ĐỒ ====================
+// Các interface mô tả chi nhánh, phương án đáp ứng tồn kho và payload kiểm tra điều phối
 
 export interface Branch {
   id: number;
@@ -186,6 +202,7 @@ export interface CheckFulfillmentPayload {
   items: { productId: number; quantity: number }[];
 }
 
+// Gọi API GET /branches/all lấy danh sách chi nhánh đang hoạt động; trả về dữ liệu dự phòng nếu lỗi kết nối
 export const fetchActiveBranches = async (): Promise<Branch[]> => {
   try {
     const response = await axios.get('http://localhost:8080/branches/all');
@@ -216,6 +233,7 @@ export const fetchActiveBranches = async (): Promise<Branch[]> => {
   }
 };
 
+// Gọi API POST /branches/check-fulfillment gửi tọa độ/địa chỉ và giỏ hàng để backend chọn chi nhánh tối ưu
 export const checkOptimalBranch = async (
   payload: CheckFulfillmentPayload
 ): Promise<OptimalFulfillmentResponse> => {
@@ -228,6 +246,7 @@ export const checkOptimalBranch = async (
   }
 };
 
+// Chuyển đổi địa chỉ văn bản sang tọa độ (lat, lng) qua OpenStreetMap Nominatim; có fallback theo từ khóa khu vực Hà Nội
 export const geocodeAddress = async (
   address: string
 ): Promise<{ lat: number; lng: number; displayName?: string } | null> => {
@@ -269,7 +288,8 @@ export const geocodeAddress = async (
   return { lat: 21.0285, lng: 105.8542 }; // Trung tâm Hà Nội
 };
 
-// ==================== RECOMMENDATION SYSTEM ====================
+// ==================== HỆ THỐNG GỢI Ý SẢN PHẨM (RECOMMENDATION) ====================
+// Kiểu chiến lược gợi ý và cấu trúc phản hồi từ backend
 
 export type RecommendationStrategy =
   | 'PURCHASE_HISTORY'
@@ -284,9 +304,11 @@ export interface RecommendationResponse {
   products: RelatedProduct[];
 }
 
+// Khóa lưu trữ lịch sử xem sản phẩm ở localStorage và giới hạn tối đa 20 sản phẩm
 const VIEWED_PRODUCTS_KEY = 'viewedProductIds';
 const MAX_VIEWED_HISTORY = 20;
 
+// Đọc danh sách productId đã xem gần đây từ localStorage
 export const getLocalViewedProductIds = (): number[] => {
   try {
     const raw = localStorage.getItem(VIEWED_PRODUCTS_KEY);
@@ -298,6 +320,7 @@ export const getLocalViewedProductIds = (): number[] => {
   }
 };
 
+// Ghi nhận lượt xem sản phẩm vào localStorage và đồng bộ lên POST /api/v1/recommendations/view/{productId} nếu có accessToken
 export const recordProductView = async (productId: number): Promise<void> => {
   if (!productId || Number.isNaN(productId)) return;
 
@@ -325,6 +348,7 @@ export const recordProductView = async (productId: number): Promise<void> => {
   }
 };
 
+// Gọi API GET /api/v1/recommendations kèm query (limit, currentProductId, viewedIds) và Bearer token nếu có
 export const fetchRecommendations = async (options?: {
   currentProductId?: number;
   limit?: number;

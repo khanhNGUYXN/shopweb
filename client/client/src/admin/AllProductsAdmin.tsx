@@ -1,8 +1,10 @@
+// Import React hooks, axios, CSS Module và useNavigate để chuyển sang trang chỉnh sửa
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import styles from './ProductAdmin.module.css';
 import { useNavigate } from 'react-router-dom';
 
+// Các interface mô tả cấu trúc Danh mục, Hình ảnh, Kích thước, Màu sắc, Sản phẩm và dữ liệu phân trang
 interface Category {
   id: number;
   name: string;
@@ -42,9 +44,11 @@ interface PaginatedProducts {
   totalElements: number;
 }
 
+// URL gốc của server backend
 const BASE_URL = "http://localhost:8080";
 
 const AllProductsAdmin: React.FC = () => {
+  // State lưu danh sách sản phẩm, danh mục, bộ lọc tìm kiếm và thông tin phân trang
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -53,7 +57,7 @@ const AllProductsAdmin: React.FC = () => {
   const [totalPages, setTotalPages] = useState<number>(1);
   const navigate = useNavigate();
 
-  // Lấy danh sách danh mục từ API 
+  // Lấy danh sách danh mục từ API GET /categories/all khi mount component
   useEffect(() => {
     axios.get(`${BASE_URL}/categories/all`)
       .then(response => {
@@ -66,7 +70,7 @@ const AllProductsAdmin: React.FC = () => {
       });
   }, []);
 
-  // Gọi API sản phẩm khi currentPage hoặc selectedCategory thay đổi
+  // Gọi API tìm kiếm (/products/search), tất cả (/products/all) hoặc theo danh mục (/products/category) có debounce 500ms
   useEffect(() => {
     const delaySearch = setTimeout(() => {
       let url = "";
@@ -99,10 +103,12 @@ const AllProductsAdmin: React.FC = () => {
     return () => clearTimeout(delaySearch);
   }, [searchTerm, selectedCategory, currentPage]);
 
+  // Điều hướng sang trang chỉnh sửa và truyền dữ liệu sản phẩm qua router state
   const handleEdit = (product: Product) => {
     navigate('/admin/edit-product', { state: product });
   };
 
+  // Hàm gọi lại API lấy danh sách sản phẩm theo bộ lọc và trang hiện tại
   const fetchProducts = () => {
     let url = "";
 
@@ -129,6 +135,7 @@ const AllProductsAdmin: React.FC = () => {
       });
   };
 
+  // Xử lý xóa sản phẩm: xác nhận và gọi DELETE /products/delete/{productId}, sau đó làm mới danh sách
   const handleDelete = (productId: number) => {
     if (window.confirm(`Bạn có chắc chắn muốn xóa sản phẩm ${productId}?`)) {
       axios.delete(`${BASE_URL}/products/delete/${productId}`)
@@ -144,6 +151,7 @@ const AllProductsAdmin: React.FC = () => {
     }
   };
 
+  // Chuyển sang trang chỉ định nếu nằm trong giới hạn hợp lệ
   const goToPage = (page: number) => {
     if (page >= 0 && page < totalPages) {
       setCurrentPage(page);
@@ -197,9 +205,11 @@ const AllProductsAdmin: React.FC = () => {
     });
   };
 
+  // Render giao diện danh sách sản phẩm admin: bộ lọc danh mục/tìm kiếm, lưới thẻ sản phẩm và thanh phân trang
   return (
     <div className={styles.container}>
       <h2 className={styles.title}>Danh Sách Sản Phẩm</h2>
+      {/* Bộ lọc theo danh mục và ô nhập từ khóa tìm kiếm */}
       <div className={styles.filters}>
         <select
           value={selectedCategory}
@@ -228,6 +238,7 @@ const AllProductsAdmin: React.FC = () => {
         />
       </div>
 
+      {/* Lưới hiển thị các thẻ sản phẩm cùng nút Chỉnh sửa / Xóa */}
       <div className={styles.productGrid}>
         {products.length > 0 ? (
           products.map(product => (
@@ -261,6 +272,7 @@ const AllProductsAdmin: React.FC = () => {
         )}
       </div>
 
+      {/* Thanh phân trang chỉ hiển thị khi tổng số trang lớn hơn 1 */}
       {totalPages > 1 && (
         <div className={styles.pagination}>
           <button onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 0}>

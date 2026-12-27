@@ -1,3 +1,4 @@
+// Import React hooks, axios, jwtDecode để giải mã JWT token, CSS Module và các form tài khoản cá nhân
 import React, { useState, useEffect, FormEvent } from 'react';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
@@ -5,6 +6,7 @@ import styles from './UserManagementPage.module.css';
 import EditProfilePage from '../pages/account/EditProfilePage';
 import ChangePasswordForm from '../pages/account/ChangePassword';
 
+// Các interface mô tả cấu trúc Người dùng, Payload của JWT token, Form tạo user và kiểu màn hình hiển thị
 interface User {
   id: number;
   username: string;
@@ -42,6 +44,7 @@ type ViewType = "table" | "editProfile" | "changePassword";
 const UserManagementPage: React.FC = () => {
   // Danh sách user của hệ thống (dành cho admin)
   const [users, setUsers] = useState<User[]>([]);
+  const [branches, setBranches] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
   const [searchUsername, setSearchUsername] = useState<string>('');
@@ -62,6 +65,7 @@ const UserManagementPage: React.FC = () => {
   // State điều khiển giao diện: bảng (table) hoặc edit profile / change password
   const [view, setView] = useState<ViewType>("table");
 
+  // Lấy accessToken từ localStorage để xác thực API và phân quyền giao diện
   const token = localStorage.getItem('accessToken') || '';
 
   // Lấy roles hiện tại từ token
@@ -78,7 +82,7 @@ const UserManagementPage: React.FC = () => {
 
   const isAdmin = getCurrentUserRoles().includes('ROLE_ADMIN');
 
-  // Fetch danh sách người dùng (cho admin)
+  // Fetch danh sách người dùng qua GET /users hoặc tìm theo username GET /users/username/{username}
   const fetchUsers = (username: string = '') => {
     setLoading(true);
     let apiUrl = 'http://localhost:8080/users';
@@ -122,7 +126,49 @@ const UserManagementPage: React.FC = () => {
       });
   };
 
-  // Fetch thông tin người dùng hiện tại theo username từ token
+  // Fetch danh sách chi nhánh đang hoạt động (dành cho Admin gán chi nhánh cho nhân viên)
+  useEffect(() => {
+    if (!isAdmin) return;
+    axios.get('http://localhost:8080/branches/all')
+      .then(res => {
+        if (res.data && Array.isArray(res.data.data)) {
+          setBranches(res.data.data);
+        }
+      })
+      .catch(err => console.error('Lỗi khi lấy danh sách chi nhánh:', err));
+  }, [isAdmin]);
+
+  // Gán chi nhánh cho nhân viên qua PUT /users/{id}/branch
+  const handleBranchChange = async (userId: number, branchIdStr: string) => {
+    const branchId = branchIdStr ? Number(branchIdStr) : null;
+    try {
+      const res = await axios.put(
+        `http://localhost:8080/users/${userId}/branch`,
+        { branchId },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      const updated = res.data;
+      setUsers(prev =>
+        prev.map(u =>
+          u.id === userId
+            ? { ...u, branch: updated.branch ? { id: updated.branch.id, name: updated.branch.name } : null }
+            : u
+        )
+      );
+    } catch (err: any) {
+      console.error('Lỗi khi cập nhật chi nhánh cho nhân viên:', err);
+      const status = err?.response?.status;
+      const msg = err?.response?.data?.message || err?.message || 'Lỗi không xác định';
+      alert(`Không thể cập nhật chi nhánh (${status || 'Network Error'}): ${msg}`);
+    }
+  };
+
+  // Fetch thông tin người dùng hiện tại từ GET /users/username/{sub} dựa trên username giải mã từ JWT
   useEffect(() => {
     if (!token) return;
     let decoded: any;
@@ -164,10 +210,12 @@ const UserManagementPage: React.FC = () => {
       });
   }, [token]);
 
+  // Gọi API tải danh sách người dùng ngay khi component mount
   useEffect(() => {
     fetchUsers();
   }, []);
 
+  // Thay đổi trạng thái khóa/mở khóa tài khoản qua PUT /users/{userId}/active sau khi kiểm tra phân quyền role
   const handleActiveStatusChange = (userId: number, currentActive: boolean, targetRoles: string[]) => {
     const currentUserRoles = getCurrentUserRoles();
     if (currentUserRoles.length === 0) {
@@ -228,6 +276,7 @@ const UserManagementPage: React.FC = () => {
 
   const formattedDate = newUser.dateOfBirth ? new Date(newUser.dateOfBirth).toISOString().split(".")[0] : null;
 
+  // Gửi form tạo tài khoản nhân viên (ROLE_EMPLOYEE) qua POST /users/register kèm Bearer token
   const handleCreateUser = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const payload = {
@@ -268,12 +317,14 @@ const UserManagementPage: React.FC = () => {
       });
   };
 
+  // Hiển thị trạng thái tải hoặc thông báo lỗi
   if (loading) return <div>Đang tải dữ liệu...</div>;
   if (error) return <div>{error}</div>;
 
   // Nếu view khác "table", render giao diện chỉnh sửa cá nhân của người dùng hiện tại
   if (view === "editProfile" && currentUser) {
-    return (
+    // Render giao diện chính: thanh tìm kiếm/thao tác cá nhân, form tạo user (nếu mở) hoặc bảng danh sách tài khoản
+  return (
       <EditProfilePage
         user={{
           id: currentUser.id,
@@ -293,6 +344,7 @@ const UserManagementPage: React.FC = () => {
     return <ChangePasswordForm userId={currentUser.id} onCancel={() => setView("table")} />;
   }
 
+  // Render giao diện chính: thanh tìm kiếm/thao tác cá nhân, form tạo user (nếu mở) hoặc bảng danh sách tài khoản
   return (
     <div>
       <h2>Quản Lý Tài Khoản Người Dùng</h2>
@@ -445,7 +497,20 @@ const UserManagementPage: React.FC = () => {
                 </td>
                 <td>{user.roles.join(', ')}</td>
                 <td>
-                  {user.branch ? (
+                  {isAdmin && user.roles.includes('ROLE_EMPLOYEE') ? (
+                    <select
+                      value={user.branch?.id ?? ''}
+                      onChange={(e) => handleBranchChange(user.id, e.target.value)}
+                      style={{ padding: '4px 8px', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+                    >
+                      <option value="">-- Chưa gán chi nhánh --</option>
+                      {branches.map(b => (
+                        <option key={b.id} value={b.id}>
+                          🏬 {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : user.branch ? (
                     <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 8px', borderRadius: '4px', fontSize: '11.5px', fontWeight: 'bold' }}>
                       🏬 {user.branch.name}
                     </span>

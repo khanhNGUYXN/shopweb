@@ -1,3 +1,4 @@
+// Import React hooks, Link điều hướng, service fetchRecommendations và CSS Module
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -7,11 +8,13 @@ import {
 } from '../../service/apiService';
 import styles from './RecommendedProducts.module.css';
 
+// Props truyền vào gồm ID sản phẩm đang xem (nếu ở trang chi tiết) và số lượng gợi ý tối đa
 interface RecommendedProductsProps {
   currentProductId?: number;
   limit?: number;
 }
 
+// Bảng ánh xạ chiến lược gợi ý từ backend sang nhãn tiếng Việt hiển thị trên badge
 const strategyLabelMap: Record<RecommendationStrategy, string> = {
   PURCHASE_HISTORY: 'Lịch sử mua hàng',
   VIEW_HISTORY: 'Lịch sử xem',
@@ -23,10 +26,12 @@ const RecommendedProducts: React.FC<RecommendedProductsProps> = ({
   currentProductId,
   limit = 4,
 }) => {
+  // State lưu dữ liệu gợi ý từ backend, trạng thái loading và URL gốc ảnh sản phẩm
   const [data, setData] = useState<RecommendationResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const imageBaseUrl = 'http://localhost:8080';
 
+  // Gọi API gợi ý sản phẩm qua fetchRecommendations() khi currentProductId hoặc limit thay đổi
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -48,12 +53,15 @@ const RecommendedProducts: React.FC<RecommendedProductsProps> = ({
     };
   }, [currentProductId, limit]);
 
+  // Ẩn section nếu đang tải hoặc không có sản phẩm gợi ý nào
   if (loading || !data || !data.products || data.products.length === 0) {
     return null;
   }
 
+  // Render section sản phẩm gợi ý gồm tiêu đề chiến lược, mô tả phụ và lưới thẻ sản phẩm
   return (
     <section className={styles.section}>
+      {/* Phần tiêu đề và badge hiển thị chiến lược gợi ý (lịch sử mua, xem, nổi bật...) */}
       <div className={styles.header}>
         <div className={styles.titleRow}>
           <h2 className={styles.title}>{data.title}</h2>
@@ -64,6 +72,7 @@ const RecommendedProducts: React.FC<RecommendedProductsProps> = ({
         <p className={styles.subtitle}>{data.subtitle}</p>
       </div>
 
+      {/* Lưới thẻ sản phẩm gợi ý, click sẽ cuộn lên đầu trang và điều hướng tới chi tiết */}
       <div className={styles.grid}>
         {data.products.map((item) => (
           <Link

@@ -1,21 +1,26 @@
 // ProtectedRoute.tsx
+// Import React hooks, Navigate chuyển hướng route bảo vệ và jwtDecode giải mã token
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 
+// Props nhận component con cần bảo vệ và danh sách role được phép truy cập
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredRoles?: string[];
 }
 
+// Interface mô tả payload roles giải mã từ JWT accessToken
 interface DecodedToken {
   roles?: string[];
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRoles }) => {
+  // State lưu kết quả xác thực quyền truy cập và trạng thái đang kiểm tra token
   const [isValid, setIsValid] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
+  // Kiểm tra accessToken từ localStorage qua API POST /auth/introspect và đối chiếu requiredRoles
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
 
@@ -25,6 +30,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRoles
       return;
     }
 
+    // Gọi endpoint /auth/introspect gửi token trong JSON body để xác thực phía backend
     fetch('http://localhost:8080/auth/introspect', {
       method: 'POST',
       headers: {
@@ -83,6 +89,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRoles
       });
   }, [requiredRoles]);
 
+  // Render trạng thái chờ xác thực, chuyển hướng về /login nếu không hợp lệ hoặc hiển thị children nếu hợp lệ
   if (isLoading) {
     return <div style={{ padding: '40px', textAlign: 'center' }}>Đang xác thực thông tin...</div>;
   }

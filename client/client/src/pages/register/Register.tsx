@@ -1,7 +1,9 @@
+// Import React, useState và CSS Module cho trang đăng ký
 import React, { useState } from "react";
 import styles from "./Register.module.css"; // Import CSS Module
 
 const Register: React.FC = () => {
+  // States lưu giá trị các trường nhập liệu và thông báo lỗi/thành công
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -13,6 +15,7 @@ const Register: React.FC = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // Xử lý kiểm tra dữ liệu form và gửi yêu cầu đăng ký tài khoản lên backend
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -54,6 +57,7 @@ const Register: React.FC = () => {
     };
 
     try {
+      // Gọi API POST /users/register kèm payload thông tin user và roleName mặc định ROLE_USER
       const response = await fetch("http://localhost:8080/users/register", {
         method: "POST",
         headers: {
@@ -63,7 +67,15 @@ const Register: React.FC = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Đăng ký thất bại. Vui lòng thử lại!");
+        const errorText = await response.text();
+        let errorMessage = "Đăng ký thất bại. Vui lòng thử lại!";
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorMessage;
+        } catch {
+          if (errorText) errorMessage = errorText;
+        }
+        throw new Error(errorMessage);
       }
 
       const result = await response.json();
@@ -84,6 +96,7 @@ const Register: React.FC = () => {
     }
   };
 
+  // Render giao diện đăng ký gồm tiêu đề bên trái và form nhập liệu bên phải
   return (
     <div className={styles.registerContainer}>
       <div className={styles.registerLeft}>

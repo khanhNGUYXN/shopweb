@@ -1,3 +1,4 @@
+// Import React, hook đọc tham số URL từ react-router-dom, CSS và component danh sách sản phẩm
 import React from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import './CategoryPage.css';
@@ -13,16 +14,17 @@ const categoryMap: Record<string, string> = {
 };
 
 const CategoryPage: React.FC = () => {
-  // Lấy tham số "category" từ URL (ví dụ: aokhoac, aothun, ...)
+  // Lấy tham số "category" và query tìm kiếm "?q=..." từ URL
   const { category } = useParams<{ category: string }>();
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('q')?.trim() || '';
 
-  // Lấy tên danh mục hiển thị từ mapping, nếu không có thì hiển thị nguyên tham số
+  // Xác định tiêu đề hiển thị theo từ khóa tìm kiếm hoặc mapping tên danh mục
   const categoryName = searchQuery
     ? `Tìm kiếm: "${searchQuery}"`
     : (categoryMap[category?.toLowerCase() || ''] || category);
 
+  // Render breadcrumb, tiêu đề trang và component ProductList (tự fetch dữ liệu sản phẩm từ backend)
   return (
     <div className="category-page">
       {/* Breadcrumb */}

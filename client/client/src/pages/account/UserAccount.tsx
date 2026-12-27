@@ -1,3 +1,4 @@
+// Import React, hooks, điều hướng, thư viện giải mã JWT và các component con của trang tài khoản
 import React, { useEffect, useState } from "react";
 import { useNavigate } from 'react-router-dom';
 import {jwtDecode} from "jwt-decode";
@@ -51,18 +52,21 @@ interface User {
   email: string;
 }
 
+// Định nghĩa payload giải mã từ JWT accessToken
 interface TokenPayload {
   sub: string;
   roles: string[];
 }
 
 const UserAccount: React.FC = () => {
+  // Khởi tạo điều hướng, state lưu thông tin user, trạng thái đơn hàng và chế độ hiển thị
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [hasOrders, setHasOrders] = useState<boolean>(false);
   // Sử dụng state view để chuyển đổi giữa các giao diện: "info", "editProfile", "changePassword"
   const [view, setView] = useState<"info" | "editProfile" | "changePassword">("info");
 
+  // Lấy accessToken từ localStorage để xác thực các request API
   const token = localStorage.getItem('accessToken') || '';
 
   // Hàm lấy roles từ token
@@ -78,6 +82,7 @@ const UserAccount: React.FC = () => {
   };
 
   // Kiểm tra quyền truy cập: chỉ ROLE_USER mới được vào trang này
+  // Giải mã JWT để lấy username và gọi API backend tải thông tin chi tiết của user
   useEffect(() => {
     if (!token) {
       navigate('/login');
@@ -92,6 +97,7 @@ const UserAccount: React.FC = () => {
     }
   }, [token, navigate]);
 
+  // Giải mã JWT để lấy username và gọi API backend tải thông tin chi tiết của user
   useEffect(() => {
     // Giải mã token để lấy username
     let decoded: any;
@@ -146,6 +152,7 @@ const UserAccount: React.FC = () => {
       });
   }, [navigate, token]);
 
+  // Xử lý đăng xuất: gọi API POST /auth/logout kèm Bearer token rồi xóa token ở localStorage
   const handleLogout = async () => {
     try {
       if (token) {
@@ -164,6 +171,7 @@ const UserAccount: React.FC = () => {
     }
   };
 
+  // Render giao diện trang tài khoản gồm sidebar điều hướng và khu vực nội dung chính theo state view
   return (
     <div className="user-account-container">
       <h2 className="user-account-title">Tài khoản của bạn</h2>

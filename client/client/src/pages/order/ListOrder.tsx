@@ -1,3 +1,4 @@
+// Import các hook React, Router, thư viện giải mã JWT, CSS và các hàm gọi API thanh toán VietQR
 import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
@@ -10,6 +11,7 @@ import {
   QrPaymentData,
 } from "../../service/apiService";
 
+// Định nghĩa kiểu dữ liệu sản phẩm, chi tiết đơn hàng, người dùng và đơn hàng từ backend
 interface Product {
   id: number;
   name: string;
@@ -51,6 +53,7 @@ export interface Order {
   orderDetails: OrderDetail[];
 }
 
+// Ánh xạ mã trạng thái đơn hàng sang tên hiển thị tiếng Việt
 const orderStatusMapping: { [key: number]: string } = {
   1: "Chờ xác nhận",
   2: "Shipper nhận hàng",
@@ -59,6 +62,7 @@ const orderStatusMapping: { [key: number]: string } = {
   5: "Đã hủy đơn",
 };
 
+// Trả về màu sắc badge tương ứng với từng trạng thái đơn hàng
 const getStatusBadgeStyle = (status: number) => {
   switch (status) {
     case 1:
@@ -76,9 +80,11 @@ const getStatusBadgeStyle = (status: number) => {
   }
 };
 
+// Số đơn hàng tối đa hiển thị trên mỗi trang
 const ORDERS_PER_PAGE = 5;
 
 const ListOrders: React.FC = () => {
+  // Hook điều hướng và các state lưu danh sách đơn hàng, trạng thái tải, lỗi
   const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -95,14 +101,16 @@ const ListOrders: React.FC = () => {
   const [isPaidSuccess, setIsPaidSuccess] = useState<boolean>(false);
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
 
-  // Hàm dùng để fetch danh sách đơn hàng
+  // Hàm lấy danh sách đơn hàng của người dùng hiện tại từ backend
   const fetchOrders = async () => {
+    // Kiểm tra accessToken trong localStorage; nếu chưa đăng nhập thì chuyển về trang login
     const token = localStorage.getItem("accessToken");
     if (!token) {
       navigate("/login");
       return;
     }
 
+    // Giải mã JWT để lấy username (trường sub)
     let decoded: any;
     try {
       decoded = jwtDecode(token);
@@ -120,6 +128,7 @@ const ListOrders: React.FC = () => {
     }
 
     try {
+      // Gọi API GET /orders/by-user/{username} kèm Bearer token để lấy danh sách đơn hàng
       const response = await fetch(`http://localhost:8080/orders/by-user/${username}`, {
         method: "GET",
         headers: {
@@ -144,7 +153,7 @@ const ListOrders: React.FC = () => {
     }
   };
 
-  // Mở modal thanh toán QR cho một đơn hàng
+  // Gọi API backend tạo mã QR VietQR và mở modal thanh toán cho đơn hàng
   const handleOpenQrModal = async (orderId: number) => {
     try {
       const qrData = await createQrPayment(orderId);
@@ -166,7 +175,7 @@ const ListOrders: React.FC = () => {
     return () => clearInterval(interval);
   }, [showQrModal, timerSeconds]);
 
-  // Polling tự động kiểm tra trạng thái thanh toán từ backend
+  // Polling tự động gọi API kiểm tra trạng thái thanh toán từ backend mỗi 2.5 giây
   useEffect(() => {
     if (!showQrModal || isPaidSuccess || !qrPaymentData?.orderId) return;
 
@@ -188,7 +197,7 @@ const ListOrders: React.FC = () => {
     return () => clearInterval(pollInterval);
   }, [showQrModal, isPaidSuccess, qrPaymentData]);
 
-  // Nút mô phỏng thanh toán thành công
+  // Gọi API mô phỏng thanh toán thành công (Sandbox) và tải lại danh sách đơn
   const handleSimulatePayment = async () => {
     if (!qrPaymentData?.orderId) return;
     setIsSimulating(true);
@@ -208,6 +217,7 @@ const ListOrders: React.FC = () => {
     }
   };
 
+  // Định dạng thời gian đếm ngược sang chuỗi MM:SS
   const formatTimer = (totalSec: number) => {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
@@ -220,7 +230,7 @@ const ListOrders: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Hàm xử lý hủy đơn hàng
+  // Gửi yêu cầu PUT lên backend để hủy đơn hàng theo orderId và username
   const handleCancelOrder = async (orderId: number) => {
     const confirmCancel = window.confirm("Bạn có muốn hủy đơn hàng này không?");
     if (!confirmCancel) return;
@@ -247,6 +257,7 @@ const ListOrders: React.FC = () => {
     }
 
     try {
+      // Gọi API PUT /orders/{orderId}/cancel kèm username và Bearer token
       const response = await fetch(
         `http://localhost:8080/orders/${orderId}/cancel?username=${username}`,
         {
@@ -270,7 +281,7 @@ const ListOrders: React.FC = () => {
     }
   };
 
-  // Hàm xử lý mua lại đơn hàng đã hủy
+  // Gửi yêu cầu PUT lên backend đặt lại trạng thái đơn hàng về 1 (Chờ xác nhận) để mua lại
   const handleReorder = async (orderId: number) => {
     const confirmReorder = window.confirm("Bạn có muốn mua lại đơn hàng này không?");
     if (!confirmReorder) return;
@@ -282,6 +293,7 @@ const ListOrders: React.FC = () => {
     }
 
     try {
+      // Gọi API PUT /orders/{orderId}/status với body { newStatus: 1 } và Bearer token
       const response = await fetch(`http://localhost:8080/orders/${orderId}/status`, {
         method: "PUT",
         headers: {
@@ -337,6 +349,7 @@ const ListOrders: React.FC = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // Định dạng chuỗi ngày giờ theo chuẩn Việt Nam
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return "";
     try {
@@ -354,6 +367,7 @@ const ListOrders: React.FC = () => {
     }
   };
 
+  // Hiển thị trạng thái đang tải hoặc lỗi trước khi render danh sách
   if (loading) return <div className="loading">Đang tải dữ liệu đơn hàng...</div>;
   if (error) return <div className="error">{error}</div>;
 

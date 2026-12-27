@@ -1,7 +1,9 @@
+// Import React, hooks, điều hướng và stylesheet của trang giỏ hàng
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CartList.css";
 
+// Định nghĩa cấu trúc một sản phẩm trong giỏ hàng
 interface CartItem {
   productId: number;
   name: string;
@@ -13,14 +15,17 @@ interface CartItem {
 }
 
 const CartList: React.FC = () => {
+  // State lưu danh sách sản phẩm trong giỏ và hook điều hướng
   const [cart, setCart] = useState<CartItem[]>([]);
   const navigate = useNavigate();
 
+  // Đọc dữ liệu giỏ hàng lưu trong localStorage khi component mount
   useEffect(() => {
     const storedCart = JSON.parse(localStorage.getItem("cart") || "[]");
     setCart(storedCart);
   }, []);
 
+  // Cập nhật số lượng sản phẩm theo id, size, color và đồng bộ lại vào localStorage
   const updateQuantity = (id: number, size: string, color: string, quantity: number) => {
     let updatedCart = cart.map((item) =>
       item.productId === id && item.size === size && item.color === color
@@ -32,14 +37,17 @@ const CartList: React.FC = () => {
   };
   
 
+  // Xóa sản phẩm khỏi giỏ hàng theo productId và cập nhật localStorage
   const removeFromCart = (id: number) => {
     let updatedCart = cart.filter((item) => item.productId !== id);
     setCart(updatedCart);
     localStorage.setItem("cart", JSON.stringify(updatedCart));
   };
 
+  // Tính tổng tiền toàn bộ giỏ hàng
   const totalPrice = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
+  // Kiểm tra trạng thái đăng nhập (accessToken) trước khi chuyển sang trang thanh toán
   const handleCheckout = () => {
     const token = localStorage.getItem("accessToken");
   
@@ -51,6 +59,7 @@ const CartList: React.FC = () => {
       navigate("/login");
     }
   };
+  // Render giao diện danh sách giỏ hàng và khung tóm tắt đơn hàng
   return (
     <div className="cart-container">
       <h2 className="cart-title">GIỎ HÀNG CỦA BẠN</h2>

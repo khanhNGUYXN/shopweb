@@ -1,3 +1,4 @@
+// Import React hooks, Link điều hướng, icon mạng xã hội, component bản đồ và service lấy chi nhánh từ backend
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -7,10 +8,12 @@ import StoreMap from '../map/StoreMap';
 import { Branch, fetchActiveBranches } from '../../service/apiService';
 
 const Footer: React.FC = () => {
+  // State lưu danh sách chi nhánh đang hoạt động, trạng thái bật/tắt bản đồ và chi nhánh đang chọn
   const [branches, setBranches] = useState<Branch[]>([]);
   const [showFooterMap, setShowFooterMap] = useState<boolean>(false);
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(1);
 
+  // Gọi API backend lấy danh sách chi nhánh hoạt động qua fetchActiveBranches khi component mount
   useEffect(() => {
     fetchActiveBranches().then((data) => {
       setBranches(data);
@@ -20,6 +23,7 @@ const Footer: React.FC = () => {
     });
   }, []);
 
+  // Render footer gồm 4 cột thông tin, khối bản đồ chi nhánh mở rộng và dòng bản quyền
   return (
     <footer className="footer" id="contact">
       <div className="container footer-container">

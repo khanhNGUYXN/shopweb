@@ -1,9 +1,11 @@
+// Import React hooks, thư viện bản đồ Leaflet, CSS và kiểu dữ liệu Branch từ apiService
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './StoreMap.css';
 import { Branch } from '../../service/apiService';
 
+// Props cấu hình cho bản đồ chi nhánh cửa hàng và định vị khách hàng
 interface StoreMapProps {
   branches: Branch[];
   selectedBranchId?: number | null;
@@ -52,10 +54,12 @@ const StoreMap: React.FC<StoreMapProps> = ({
   onSelectBranch,
   showRouteLine = true,
 }) => {
+  // Ref tham chiếu đến thẻ DOM chứa bản đồ, instance Leaflet Map và nhóm layer chứa marker/polyline
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
 
+  // Khởi tạo bản đồ Leaflet và cập nhật marker chi nhánh, vị trí người dùng cùng đường nối khi props thay đổi
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
@@ -172,6 +176,7 @@ const StoreMap: React.FC<StoreMapProps> = ({
     }, 200);
   }, [branches, selectedBranchId, userLocation, showRouteLine, onSelectBranch]);
 
+  // Render khung bản đồ tương tác kèm chú giải ký hiệu chi nhánh và vị trí người dùng
   return (
     <div className="store-map-wrapper" style={{ height }}>
       <div ref={mapContainerRef} className="store-map-container" />

@@ -90,6 +90,29 @@ public class UserController {
         }
     }
 
+    // Endpoint gán chi nhánh (cửa hàng) cho nhân viên (chỉ Admin)
+    @PutMapping("/{id}/branch")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<User> updateUserBranch(@PathVariable Integer id,
+                                                 @RequestBody BranchAssignRequest request) {
+        Optional<User> updatedUser = userService.updateUserBranch(id, request.getBranchId());
+        return updatedUser.map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    // DTO để nhận branchId từ request body
+    public static class BranchAssignRequest {
+        private Integer branchId;
+
+        public Integer getBranchId() {
+            return branchId;
+        }
+
+        public void setBranchId(Integer branchId) {
+            this.branchId = branchId;
+        }
+    }
+
     // Endpoint cập nhật trạng thái active của user
     @PutMapping("/{id}/active")
     public ResponseEntity<User> updateUserActiveStatus(@PathVariable Integer id,

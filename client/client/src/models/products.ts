@@ -1,4 +1,5 @@
 // products.ts
+// Interface định nghĩa cấu trúc dữ liệu sản phẩm mẫu tĩnh dùng cho mock/demo giao diện
 
 export interface Product {
     id: number;
@@ -7,6 +8,7 @@ export interface Product {
     imageUrl: string;
   }
   
+  // Mảng danh sách sản phẩm mẫu tĩnh (mock data) gồm tên, giá và đường dẫn hình ảnh
   export const products: Product[] = [
     {
       id: 1,

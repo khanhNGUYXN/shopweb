@@ -1,8 +1,10 @@
+// Import React hooks, axios, CSS Module và hooks điều hướng/lấy state từ react-router-dom
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import styles from './EditProductForm.module.css';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+// Các interface mô tả dữ liệu Danh mục, Hình ảnh, Kích thước, Màu sắc và State sản phẩm
 interface Category {
   id: number;
   name: string;
@@ -74,11 +76,13 @@ const getInitialProduct = (state: any): ProductState => {
 };
 
 const EditProductForm: React.FC = () => {
+  // Lấy dữ liệu sản phẩm truyền từ AllProductsAdmin thông qua location.state
   const location = useLocation();
   const navigate = useNavigate();
 
   const initialProduct: ProductState = getInitialProduct(location.state);
   
+  // State lưu thông tin chỉnh sửa sản phẩm, mảng size/color, ảnh mới chọn và danh mục
   const [product, setProduct] = useState<ProductState>(initialProduct);
   // Khởi tạo sizes và colors từ dữ liệu hiện có (lấy tên từ mảng đối tượng)
   const [sizes, setSizes] = useState<string[]>(
@@ -91,8 +95,10 @@ const EditProductForm: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState<string>('');
 
+  // Lấy accessToken từ localStorage để đính kèm header xác thực
   const getToken = () => localStorage.getItem('accessToken') || '';
 
+  // Tải danh sách danh mục từ GET /categories/all (kèm header accesstoken) để hiển thị dropdown
   useEffect(() => {
     axios
       .get('http://localhost:8080/categories/all', {
@@ -108,6 +114,7 @@ const EditProductForm: React.FC = () => {
       });
   }, []);
 
+  // Cập nhật các trường input văn bản của sản phẩm
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setProduct(prev => ({
@@ -138,6 +145,7 @@ const EditProductForm: React.FC = () => {
     setColors(updatedColors);
   };
 
+  // Thay đổi danh mục đã chọn và lưu danh sách file ảnh mới từ input file
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedCategoryId = parseInt(e.target.value);
     const selectedCategory = categories.find(c => c.id === selectedCategoryId);
@@ -155,6 +163,7 @@ const EditProductForm: React.FC = () => {
     }
   };
 
+  // Xử lý submit cập nhật sản phẩm: gọi PUT /products/update/{id}, sau đó cập nhật/upload ảnh mới nếu có
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
@@ -222,6 +231,7 @@ const EditProductForm: React.FC = () => {
     }
   };
 
+  // Render giao diện form chỉnh sửa sản phẩm gồm cột trái (thông tin chung) và cột phải (biến thể & hình ảnh)
   return (
     <div className={styles.container}>
       <h2 className={styles.title}>Chỉnh Sửa Sản Phẩm</h2>

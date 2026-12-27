@@ -1,12 +1,15 @@
+// Import React hooks, điều hướng router, axios gọi API tìm kiếm và CSS
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios, { AxiosError } from 'axios';
 import './SearchOverlay.css';
 
+// Props nhận callback đóng overlay tìm kiếm
 interface SearchOverlayProps {
   onClose: () => void;
 }
 
+// Interface mô tả sản phẩm trả về từ API tìm kiếm
 interface Product {
   id: number;
   name: string;
@@ -15,6 +18,7 @@ interface Product {
 }
 
 const SearchOverlay: React.FC<SearchOverlayProps> = ({ onClose }) => {
+  // State hiệu ứng đóng, từ khóa tìm kiếm, kết quả trả về, trạng thái tải và thông báo lỗi
   const [isClosing, setIsClosing] = useState(false);
   const [query, setQuery] = useState<string>('');
   const [results, setResults] = useState<Product[]>([]);
@@ -22,20 +26,24 @@ const SearchOverlay: React.FC<SearchOverlayProps> = ({ onClose }) => {
   const [error, setError] = useState<string>('');
   const navigate = useNavigate(); // Hook điều hướng
 
+  // Handler kích hoạt animation đóng overlay
   const handleClose = () => {
     setIsClosing(true);
   };
 
+  // Handler gọi onClose sau khi animation trượt ra hoàn tất
   const handleAnimationEnd = () => {
     if (isClosing) {
       onClose();
     }
   };
 
+  // Handler cập nhật từ khóa tìm kiếm khi người dùng nhập
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value);
   };
 
+  // Debounce 1 giây sau khi gõ rồi gọi API GET /products/search?name=... để tìm sản phẩm trên backend
   useEffect(() => {
     if (query.trim() === '') {
       setResults([]);
@@ -45,6 +53,7 @@ const SearchOverlay: React.FC<SearchOverlayProps> = ({ onClose }) => {
     const delayDebounceFn = setTimeout(() => {
       setLoading(true);
       setError('');
+      // Gửi request GET kèm query param name lên backend và xử lý response/lỗi 404
       axios
         .get('http://localhost:8080/products/search', {
           params: { name: query }
@@ -67,17 +76,20 @@ const SearchOverlay: React.FC<SearchOverlayProps> = ({ onClose }) => {
     return () => clearTimeout(delayDebounceFn);
   }, [query]);
 
+  // Handler đóng overlay và chuyển hướng sang trang chi tiết sản phẩm được chọn
   const handleProductClick = (id: number) => {
     onClose(); 
     setTimeout(() => navigate(`/product/${id}`), 300);
   };
 
+  // Render nền mờ và ngăn trượt tìm kiếm bên phải cùng danh sách kết quả
   return (
     <div
       className={`search-overlay ${isClosing ? 'closing' : ''}`}
       onClick={handleClose}
       onAnimationEnd={handleAnimationEnd}
     >
+      {/* Ngăn click bên trong hộp thoại làm đóng overlay */}
       <div
         className={`search-content ${isClosing ? 'slide-out' : 'slide-in'}`}
         onClick={(e) => e.stopPropagation()}
@@ -86,6 +98,7 @@ const SearchOverlay: React.FC<SearchOverlayProps> = ({ onClose }) => {
           ×
         </button>
         <h3>TÌM KIẾM</h3>
+        {/* Ô nhập từ khóa tìm kiếm */}
         <div className="search-box">
           <input
             type="text"
@@ -94,6 +107,7 @@ const SearchOverlay: React.FC<SearchOverlayProps> = ({ onClose }) => {
             onChange={handleInputChange}
           />
         </div>
+        {/* Hiển thị trạng thái đang tìm, lỗi hoặc danh sách sản phẩm khớp từ khóa */}
         {loading && <p>Đang tìm kiếm...</p>}
         {error && <p className="error">{error}</p>}
         {results.length > 0 && (

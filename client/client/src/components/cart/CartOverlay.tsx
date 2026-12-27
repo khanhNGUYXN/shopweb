@@ -1,7 +1,9 @@
+// Import React hooks, useNavigate điều hướng và CSS của overlay giỏ hàng
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './CartOverlay.css';
 
+// Interface mô tả một sản phẩm lưu trong giỏ hàng localStorage
 interface Product {
   productId: number;
   name: string;
@@ -12,6 +14,7 @@ interface Product {
   price: number;
 }
 
+// Props truyền vào CartOverlay gồm callback đóng overlay và danh sách sản phẩm tùy chọn
 interface CartOverlayProps {
   onClose: () => void;
   // Nếu muốn lấy từ props, bạn có thể giữ nguyên
@@ -20,20 +23,24 @@ interface CartOverlayProps {
 }
 
 const CartOverlay: React.FC<CartOverlayProps> = ({ onClose, products = [] }) => {
+  // Hook điều hướng và state quản lý hiệu ứng đóng cùng danh sách sản phẩm trong giỏ
   const navigate = useNavigate(); 
   const [isClosing, setIsClosing] = useState(false);
   const [cartItems, setCartItems] = useState<Product[]>(products);
 
+  // Đồng bộ danh sách sản phẩm giỏ hàng từ localStorage mỗi khi mở overlay
   useEffect(() => {
     // Khi mở overlay, cập nhật giỏ hàng từ localStorage
     const storedCart = JSON.parse(localStorage.getItem('cart') || '[]');
     setCartItems(storedCart);
   }, []);
 
+  // Handler kích hoạt animation trượt ra trước khi đóng hẳn overlay
   const handleClose = () => {
     setIsClosing(true);
   };
 
+  // Handler gọi onClose sau khi animation đóng kết thúc
   const handleAnimationEnd = () => {
     if (isClosing) {
       onClose();
@@ -49,7 +56,7 @@ const CartOverlay: React.FC<CartOverlayProps> = ({ onClose, products = [] }) => 
     // Base URL cho ảnh (tiền tố cho URL ảnh từ API)
     const imageBaseUrl = 'http://localhost:8080';
 
-  // Xử lý xóa sản phẩm (ví dụ: gọi hàm từ props hoặc setState cục bộ)
+  // Handler xóa sản phẩm khỏi giỏ hàng theo productId + size + color, lưu localStorage và phát sự kiện cập nhật Header
   const handleRemoveItem = (productId: number, size: string, color: string) => {
     const updatedCart = cartItems.filter(
       (item) =>
@@ -61,21 +68,26 @@ const CartOverlay: React.FC<CartOverlayProps> = ({ onClose, products = [] }) => 
     window.dispatchEvent(new Event('cartUpdated'));
   };
 
+  // Handler đóng overlay và chuyển sang trang giỏ hàng đầy đủ (/cart)
   const handleViewCart = () => {
     onClose(); 
     navigate('/cart'); // Chuyển hướng đến trang /cart
   };
 
+  // Handler đóng overlay và chuyển sang trang thanh toán (/checkout)
   const handleCheckout = () => {
     onClose(); 
     setTimeout(() => navigate('/checkout'), 300); 
   };
+
+  // Render lớp phủ nền mờ và ngăn trượt giỏ hàng bên phải
   return (
     <div
       className={`cart-overlay ${isClosing ? 'closing' : ''}`}
       onClick={handleClose}
       onAnimationEnd={handleAnimationEnd}
     >
+      {/* Ngăn chặn click lan ra nền làm đóng nhầm overlay */}
       <div
         className={`cart-content ${isClosing ? 'slide-out' : 'slide-in'}`}
         onClick={(e) => e.stopPropagation()}
@@ -83,6 +95,7 @@ const CartOverlay: React.FC<CartOverlayProps> = ({ onClose, products = [] }) => 
         <button className="close-btn" onClick={handleClose}>×</button>
         <h3>GIỎ HÀNG</h3>
 
+        {/* Danh sách các sản phẩm hiện có trong giỏ hàng */}
         <div className="cart-list">
           {cartItems.length === 0 ? (
             <p>Giỏ hàng trống.</p>
@@ -114,6 +127,7 @@ const CartOverlay: React.FC<CartOverlayProps> = ({ onClose, products = [] }) => 
           )}
         </div>
 
+        {/* Khối tổng tiền tạm tính và hai nút Xem giỏ hàng / Thanh toán */}
         <div className="cart-summary">
           <hr />
           <div className="total-line">

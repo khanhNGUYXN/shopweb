@@ -24,13 +24,14 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
+    private final BranchRepository branchRepository;
 
-
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, RoleRepository roleRepository, UserRoleRepository userRoleRepository) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, RoleRepository roleRepository, UserRoleRepository userRoleRepository, BranchRepository branchRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.roleRepository = roleRepository;
         this.userRoleRepository = userRoleRepository;
+        this.branchRepository = branchRepository;
     }
 
     // ✅ Tạo user mới
@@ -160,6 +161,21 @@ public class UserService {
     public Optional<User> updateUserActiveStatus(Integer id, boolean active) {
         return userRepository.findById(id).map(user -> {
             user.setActive(active);
+            user.setUpdatedAt(LocalDateTime.now());
+            return userRepository.save(user);
+        });
+    }
+
+    // ✅ Gán chi nhánh cho nhân viên
+    public Optional<User> updateUserBranch(Integer id, Integer branchId) {
+        return userRepository.findById(id).map(user -> {
+            if (branchId == null) {
+                user.setBranch(null);
+            } else {
+                com.example.shop_app.entity.Branch branch = branchRepository.findById(branchId)
+                        .orElseThrow(() -> new RuntimeException("Không tìm thấy chi nhánh với ID: " + branchId));
+                user.setBranch(branch);
+            }
             user.setUpdatedAt(LocalDateTime.now());
             return userRepository.save(user);
         });

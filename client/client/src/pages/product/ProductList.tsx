@@ -1,9 +1,11 @@
 // src/components/products/ProductList.tsx
+// Import React hooks, Router (lấy param/query), axios và CSS danh sách sản phẩm
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import './ProductList.css';
 
+// Các interface mô tả dữ liệu ảnh, danh mục, sản phẩm và trang kết quả phân trang từ backend
 interface ProductImage {
   id: number;
   imageUrl: string;
@@ -37,10 +39,12 @@ interface ProductPage {
 }
 
 const ProductList: React.FC = () => {
+  // Lấy danh mục từ route param và từ khóa tìm kiếm (?q=) từ URL query
   const { category } = useParams<{ category: string }>();
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('q')?.trim() || '';
 
+  // States lưu danh sách sản phẩm, phân trang, trạng thái tải/lỗi và tùy chọn sắp xếp
   const [products, setProducts] = useState<Product[]>([]);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -50,18 +54,19 @@ const ProductList: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const productsPerPage = 8; // Đặt số sản phẩm mỗi trang cho hợp lý (có thể đổi thành 4 hoặc 8 tùy ý)
 
-  // Gọi API lấy danh sách sản phẩm theo từ khóa tìm kiếm (?q=), tất cả, hoặc theo danh mục
+  // Đặt lại về trang 1 mỗi khi đổi danh mục hoặc từ khóa tìm kiếm
   useEffect(() => {
     setCurrentPage(1);
   }, [category, searchQuery]);
 
-  // Gọi API lấy danh sách sản phẩm theo từ khóa tìm kiếm (?q=), tất cả, hoặc theo danh mục
+  // Gọi API GET tới backend để lấy danh sách sản phẩm phân trang theo từ khóa, tất cả hoặc danh mục
   useEffect(() => {
     setLoading(true);
     setError('');
     let apiUrl = '';
     let params: any = { page: currentPage - 1, size: productsPerPage };
 
+    // Chọn endpoint backend tương ứng: /products/search, /products/all hoặc /products/category
     if (searchQuery) {
       apiUrl = 'http://localhost:8080/products/search';
       params.name = searchQuery;
@@ -93,6 +98,7 @@ const ProductList: React.FC = () => {
       });
   }, [category, searchQuery, currentPage, productsPerPage]);
 
+  // Xử lý thay đổi kiểu sắp xếp và quay về trang 1
   const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setSortOption(e.target.value);
     setCurrentPage(1);
@@ -100,6 +106,7 @@ const ProductList: React.FC = () => {
 
   const imageBaseUrl = 'http://localhost:8080';
 
+  // Sắp xếp danh sách sản phẩm hiện tại phía client theo giá hoặc tên
   const sortedProducts = useMemo(() => {
     let sorted = [...products];
     switch (sortOption) {
@@ -118,6 +125,7 @@ const ProductList: React.FC = () => {
     return sorted;
   }, [sortOption, products]);
 
+  // Xử lý chuyển trang và cuộn mượt lên đầu trang
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
       setCurrentPage(page);
@@ -167,6 +175,7 @@ const ProductList: React.FC = () => {
     });
   };
 
+  // Render trạng thái tải/lỗi, thanh sắp xếp, lưới sản phẩm và thanh phân trang
   if (loading) return <p style={{ textAlign: 'center', padding: '40px' }}>Đang tải...</p>;
   if (error) return <p style={{ textAlign: 'center', color: 'red', padding: '40px' }}>{error}</p>;
 

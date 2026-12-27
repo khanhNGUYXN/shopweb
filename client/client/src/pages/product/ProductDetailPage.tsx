@@ -1,3 +1,4 @@
+// Import React hooks, Router, axios, icon, giải mã JWT, CSS Module, API service và component gợi ý sản phẩm
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
@@ -14,6 +15,7 @@ import {
 } from '../../service/apiService';
 import RecommendedProducts from '../../components/product/RecommendedProducts';
 
+// Các interface định nghĩa cấu trúc màu sắc, kích cỡ, ảnh, sản phẩm và thông tin người dùng
 // Interface cho màu sắc và size
 interface Color {
   id: number;
@@ -46,6 +48,7 @@ interface LoggedInUserInfo {
   fullName: string;
 }
 
+// Bảng ánh xạ số sao sang nhãn đánh giá tiếng Việt
 const ratingLabels: Record<number, string> = {
   1: 'Rất tệ',
   2: 'Tệ',
@@ -55,6 +58,7 @@ const ratingLabels: Record<number, string> = {
 };
 
 const ProductDetail: React.FC = () => {
+  // Lấy id sản phẩm từ URL và khởi tạo các state chi tiết sản phẩm
   const { id } = useParams<{ id: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -88,7 +92,7 @@ const ProductDetail: React.FC = () => {
   const [relatedProducts, setRelatedProducts] = useState<RelatedProduct[]>([]);
   const [loadingRelated, setLoadingRelated] = useState<boolean>(false);
 
-  // Load danh sách đánh giá
+  // Gọi API backend lấy danh sách đánh giá và điểm trung bình của sản phẩm
   const loadReviews = useCallback(async (productId: number) => {
     try {
       const summary = await fetchProductReviews(productId);
@@ -100,7 +104,7 @@ const ProductDetail: React.FC = () => {
     }
   }, []);
 
-  // Tóm tắt đánh giá bằng Gemini AI
+  // Gọi API GET /api/v1/reviews/product/{id}/ai-summary để tóm tắt đánh giá bằng Gemini AI
   const handleAiSummarizeReviews = async () => {
     if (!id || loadingAiSummary) return;
     setLoadingAiSummary(true);
@@ -115,7 +119,7 @@ const ProductDetail: React.FC = () => {
     }
   };
 
-  // Load danh sách sản phẩm tương tự
+  // Gọi API backend lấy danh sách 4 sản phẩm tương tự
   const loadRelatedProducts = useCallback(async (productId: number) => {
     setLoadingRelated(true);
     try {
@@ -128,7 +132,7 @@ const ProductDetail: React.FC = () => {
     }
   }, []);
 
-  // Kiểm tra trạng thái đăng nhập của người dùng
+  // Kiểm tra trạng thái đăng nhập qua accessToken và lấy họ tên user từ backend
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
     if (!token) {
@@ -163,7 +167,7 @@ const ProductDetail: React.FC = () => {
     }
   }, []);
 
-  // Load chi tiết sản phẩm và reviews khi ID thay đổi
+  // Gọi API GET /products/{id} tải chi tiết sản phẩm, đồng thời tải đánh giá, sản phẩm tương tự và ghi nhận lượt xem
   useEffect(() => {
     if (!id) return;
     const productIdNum = Number(id);
@@ -195,6 +199,7 @@ const ProductDetail: React.FC = () => {
     recordProductView(productIdNum);
   }, [id, loadReviews, loadRelatedProducts]);
 
+  // Các hàm xử lý chọn màu sắc, size, số lượng và thêm sản phẩm vào giỏ hàng (localStorage)
   const handleColorChange = (color: string) => {
     setSelectedColor(color);
   };
@@ -242,6 +247,7 @@ const ProductDetail: React.FC = () => {
     window.dispatchEvent(new Event('cartUpdated'));
   };
 
+  // Chuyển ảnh trước/sau trong gallery
   const handlePrevImage = () => {
     if (currentIndex > 0) {
       setCurrentIndex(currentIndex - 1);
@@ -254,7 +260,7 @@ const ProductDetail: React.FC = () => {
     }
   };
 
-  // Submit đánh giá & bình luận
+  // Kiểm tra hợp lệ và gửi đánh giá/bình luận mới lên backend (kèm token nếu đã đăng nhập)
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setReviewError('');
@@ -311,7 +317,7 @@ const ProductDetail: React.FC = () => {
     }
   };
 
-  // Thống kê sao
+  // Tính số lượng và phần trăm đánh giá theo từng mức sao, cùng hàm định dạng ngày giờ
   const getStarCount = (star: number) => {
     if (!reviewsSummary?.reviews) return 0;
     return reviewsSummary.reviews.filter((r) => r.rating === star).length;
@@ -338,6 +344,7 @@ const ProductDetail: React.FC = () => {
     }
   };
 
+  // Render trạng thái tải/lỗi hoặc giao diện chi tiết sản phẩm, đánh giá và gợi ý sản phẩm
   if (loading) return <p>Đang tải...</p>;
   if (error) return <p>{error}</p>;
   if (!product) return null;

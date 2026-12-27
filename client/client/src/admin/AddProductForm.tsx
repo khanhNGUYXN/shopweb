@@ -1,7 +1,9 @@
+// Import React hooks, axios gọi API backend và CSS Module
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import styles from './AddProductForm.module.css';
 
+// Interface mô tả Danh mục và Chi nhánh/Kho hàng
 interface Category {
   id: number;
   name: string;
@@ -15,6 +17,7 @@ interface Branch {
 }
 
 const AddProductForm: React.FC = () => {
+  // State lưu thông tin sản phẩm, biến thể size/color, danh sách ảnh và thông báo
   const [product, setProduct] = useState({
     name: '',
     description: '',
@@ -36,8 +39,10 @@ const AddProductForm: React.FC = () => {
   const [branchStocks, setBranchStocks] = useState<{ [branchId: number]: number }>({});
   const [singleBranchQty, setSingleBranchQty] = useState<number>(0);
 
+  // Lấy accessToken từ localStorage để xác thực header khi gọi API admin
   const getToken = () => localStorage.getItem('accessToken') || '';
 
+  // Khởi tạo dữ liệu: gọi GET /categories/all (kèm header accesstoken) và GET /branches/all
   useEffect(() => {
     axios
       .get('http://localhost:8080/categories/all', {
@@ -71,6 +76,7 @@ const AddProductForm: React.FC = () => {
       });
   }, []);
 
+  // Xử lý thay đổi giá trị các trường input văn bản của sản phẩm
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setProduct(prev => ({
@@ -87,6 +93,7 @@ const AddProductForm: React.FC = () => {
     return Number(singleBranchQty) || 0;
   };
 
+  // Cập nhật số lượng tồn kho cho từng chi nhánh hoặc chọn phương thức nhập kho
   const handleBranchStockChange = (branchId: number, val: number) => {
     setBranchStocks(prev => ({
       ...prev,
@@ -120,6 +127,7 @@ const AddProductForm: React.FC = () => {
     setColors(updatedColors);
   };
 
+  // Chọn danh mục sản phẩm và lưu các file ảnh được chọn để preview/upload
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedCategoryId = parseInt(e.target.value);
     const selectedCategory = categories.find(c => c.id === selectedCategoryId);
@@ -137,6 +145,7 @@ const AddProductForm: React.FC = () => {
     }
   };
 
+  // Xử lý submit form: tạo sản phẩm qua POST /products/add rồi upload ảnh qua POST /api/v1/images/upload/{id}
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -167,6 +176,7 @@ const AddProductForm: React.FC = () => {
     };
 
     try {
+      // Gửi JSON thông tin sản phẩm và phân bổ tồn kho lên backend kèm header accesstoken
       const response = await axios.post('http://localhost:8080/products/add', payload, {
         headers: {
           'Content-Type': 'application/json',
@@ -217,6 +227,7 @@ const AddProductForm: React.FC = () => {
 
   const selectedBranchObj = branches.find(b => b.id === Number(warehouseChoice));
 
+  // Render giao diện form thêm sản phẩm gồm cột trái (thông tin, kho) và cột phải (size, màu, ảnh)
   return (
     <div className={styles.container}>
       <h2 className={styles.title}>Thêm Sản Phẩm Mới</h2>

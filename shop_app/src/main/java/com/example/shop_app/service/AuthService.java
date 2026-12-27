@@ -37,6 +37,8 @@ public class AuthService {
     // Xác thực user, thu hồi token cũ, tạo và lưu Access Token + Refresh Token mới
     public AuthenticationResponse login(String username, String password) {
         User user = userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmail(username))
+                .or(() -> userRepository.findByPhoneNumber(username))
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         if (!passwordEncoder.matches(password, user.getPassword())) {
@@ -136,6 +138,8 @@ public class AuthService {
 
         String username = usernameOpt.get();
         User user = userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmail(username))
+                .or(() -> userRepository.findByPhoneNumber(username))
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         // Log thông tin khi refresh token thành công

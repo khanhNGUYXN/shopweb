@@ -1,26 +1,31 @@
+// Import React, hooks, điều hướng, thư viện giải mã JWT và stylesheet trang đăng nhập
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {jwtDecode} from 'jwt-decode';
 import './LoginPage.css';
 
+// Định nghĩa dữ liệu trả về trong response khi đăng nhập thành công
 interface LoginResponseData {
   accessToken: string;
   refreshToken: string;
   authenticated: boolean;
 }
 
+// Định nghĩa cấu trúc payload sau khi giải mã JWT
 interface DecodedToken {
   roles: string[];
   // Các trường khác nếu cần
 }
 
 const LoginPage: React.FC = () => {
+  // State lưu tên đăng nhập, mật khẩu, thông báo lỗi và hooks điều hướng
   const [username, setUsername] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [error, setError] = useState<string>('');
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Tự động kiểm tra accessToken hiện có qua API /auth/introspect để điều hướng nếu phiên đăng nhập còn hiệu lực
   useEffect(() => {
     const token = localStorage.getItem('accessToken');
     if (!token) return;
@@ -63,11 +68,13 @@ const LoginPage: React.FC = () => {
       });
   }, [navigate]);
 
+  // Xử lý submit form đăng nhập: gọi API POST /auth/login và điều hướng theo role người dùng
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
 
     try {
+      // Gửi username và password tới backend để xác thực và nhận accessToken/refreshToken
       const response = await fetch('http://localhost:8080/auth/login', {
         method: 'POST',
         headers: {
@@ -99,6 +106,7 @@ const LoginPage: React.FC = () => {
     }
   };
 
+  // Render giao diện form đăng nhập và các liên kết quên mật khẩu / đăng ký
   return (
     <div className="login-container">
       <div className="login-left">

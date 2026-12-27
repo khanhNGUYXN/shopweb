@@ -1,14 +1,17 @@
+// Import React hooks, axios gọi API backend, Link điều hướng và CSS Module
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import styles from './AddCategoryForm.module.css'; // Sử dụng kiểu dáng từ CSS Module
 
+// Interface định nghĩa cấu trúc một danh mục sản phẩm
 interface Category {
   id: number;
   name: string;
 }
 
 const CategoryManagementPage: React.FC = () => {
+  // State lưu danh sách danh mục, trạng thái tải/lỗi và chế độ thêm mới
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
@@ -23,7 +26,7 @@ const CategoryManagementPage: React.FC = () => {
   const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
   const [editingName, setEditingName] = useState<string>('');
 
-  // Hàm lấy danh sách category từ API
+  // Hàm lấy danh sách category từ API GET /categories/all
   const fetchCategories = async () => {
     try {
       const response = await axios.get('http://localhost:8080/categories/all');
@@ -37,6 +40,7 @@ const CategoryManagementPage: React.FC = () => {
     }
   };
 
+  // Gọi API tải danh sách danh mục ngay khi component mount
   useEffect(() => {
     fetchCategories();
   }, []);
@@ -48,7 +52,7 @@ const CategoryManagementPage: React.FC = () => {
     setNewCategoryName('');
   };
 
-  // Xử lý submit form thêm category
+  // Xử lý submit form thêm category: gọi API POST /categories/add với payload { name }
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -65,7 +69,7 @@ const CategoryManagementPage: React.FC = () => {
     }
   };
 
-  // Hàm xử lý xóa category
+  // Hàm xử lý xóa category: xác nhận và gọi API DELETE /categories/{id}/delete
   const handleDelete = async (id: number) => {
     if (!window.confirm("Bạn có chắc chắn muốn xóa category này không?")) return;
     try {
@@ -85,7 +89,7 @@ const CategoryManagementPage: React.FC = () => {
     setMessage('');
   };
 
-  // Hàm cập nhật category khi đã chỉnh sửa xong
+  // Hàm cập nhật category khi đã chỉnh sửa xong: gọi API PUT /categories/{id}/update với payload { name }
   const handleUpdate = async (id: number) => {
     try {
       await axios.put(`http://localhost:8080/categories/${id}/update`, { name: editingName });
@@ -105,6 +109,7 @@ const CategoryManagementPage: React.FC = () => {
     setEditingName('');
   };
 
+  // Trạng thái chờ tải dữ liệu hoặc hiển thị lỗi
   if (loading) {
     return <div>Đang tải dữ liệu...</div>;
   }
@@ -112,12 +117,14 @@ const CategoryManagementPage: React.FC = () => {
     return <div>{error}</div>;
   }
 
+  // Render giao diện quản lý danh mục: chuyển đổi giữa form thêm mới và bảng danh sách sửa/xóa inline
   return (
     <div className={styles.resetContainer}>
       <h2 className={styles.title}>Quản Lý Category</h2>
       
       {isAdding ? (
         <>
+          {/* Form thêm mới danh mục */}
           <form onSubmit={handleSubmit} className={styles.form}>
             <div className={styles.inputWrapper}>
               <label htmlFor="newCategoryName" className={styles.label}>Tên Category:</label>
@@ -140,6 +147,7 @@ const CategoryManagementPage: React.FC = () => {
         </>
       ) : (
         <>
+          {/* Bảng danh sách danh mục hỗ trợ sửa tên trực tiếp (inline edit) và xóa */}
           <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '20px' }}>
             <thead>
               <tr>

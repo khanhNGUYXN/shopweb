@@ -1,7 +1,9 @@
+// Import React hooks, axios gọi API đơn hàng và CSS Module
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import styles from './OrderPage.module.css';
 
+// Hằng số ánh xạ các mã trạng thái đơn hàng từ backend
 const ORDER_STATUS = {
   PENDING: 1,
   PICKED_UP: 2,
@@ -10,6 +12,7 @@ const ORDER_STATUS = {
   CANCELED: 5,
 };
 
+// Các interface định nghĩa cấu trúc Sản phẩm, Chi tiết đơn hàng và Đơn hàng
 interface Product {
   id: number;
   name: string;
@@ -55,6 +58,7 @@ interface Order {
 }
 
 const OrderPage: React.FC = () => {
+  // State lưu danh sách đơn hàng, trạng thái tải/lỗi, từ khóa username, token và trạng thái chọn theo từng đơn
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
@@ -62,11 +66,13 @@ const OrderPage: React.FC = () => {
   const [token, setToken] = useState<string>('');
   const [selectedStatuses, setSelectedStatuses] = useState<{ [key: number]: number }>({});
 
+  // Lấy accessToken từ localStorage khi component khởi tạo
   useEffect(() => {
     const storedToken = localStorage.getItem('accessToken') || '';
     setToken(storedToken);
   }, []);
 
+  // Đồng bộ map trạng thái dropdown (selectedStatuses) mỗi khi danh sách orders thay đổi
   useEffect(() => {
     const statuses: { [key: number]: number } = {};
     orders.forEach(order => {
@@ -80,6 +86,7 @@ const OrderPage: React.FC = () => {
     fetchAllOrders();
   }, [token]);
 
+  // Gọi API GET /orders/all (kèm Bearer token) để tải toàn bộ danh sách đơn hàng
   const fetchAllOrders = () => {
     setLoading(true);
     axios
@@ -99,7 +106,7 @@ const OrderPage: React.FC = () => {
       });
   };
 
-  // Hàm tìm kiếm theo username hoặc bấm tìm kiếm lại
+  // Hàm tìm kiếm đơn hàng theo username qua API GET /orders/by-user/{username}
   const handleSearch = () => {
     if (!username.trim()) {
       fetchAllOrders(); // Nếu ô input trống, load lại tất cả
@@ -124,6 +131,7 @@ const OrderPage: React.FC = () => {
       });
   };
 
+  // Cập nhật trạng thái đơn hàng qua API PUT /orders/{orderId}/status với payload { newStatus }
   const handleUpdateStatus = (orderId: number) => {
     const newStatus = selectedStatuses[orderId];
     axios
@@ -149,9 +157,11 @@ const OrderPage: React.FC = () => {
       });
   };
 
+  // Phân tách danh sách đơn hàng đang xử lý và đơn hàng đã hủy
   const ordersInProgress = orders.filter(order => order.status !== ORDER_STATUS.CANCELED);
   const canceledOrders = orders.filter(order => order.status === ORDER_STATUS.CANCELED);
 
+  // Hiển thị trạng thái đang tải hoặc lỗi nếu chưa có dữ liệu đơn hàng
   if (loading && orders.length === 0) {
     return <div className={styles.loader}>Đang tải dữ liệu...</div>;
   }
@@ -160,6 +170,7 @@ const OrderPage: React.FC = () => {
     return <div className={styles.error}>{error}</div>;
   }
 
+  // Render giao diện quản lý đơn hàng gồm thanh tìm kiếm, bảng đơn đang xử lý và bảng đơn đã hủy
   return (
     <div className={styles.container}>
       <div className={styles.content}>
