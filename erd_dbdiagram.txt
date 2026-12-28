@@ -1,0 +1,217 @@
+Table branches {
+  id int [pk, increment]
+  name varchar(255) [not null]
+  phone_number varchar(255)
+  address varchar(255) [not null]
+  latitude double [not null]
+  longitude double [not null]
+  is_active tinyint(1) [default: 1]
+  created_at datetime
+}
+
+Table branch_inventories {
+  id int [pk, increment]
+  branch_id int [not null]
+  product_id int [not null]
+  stock_quantity int [not null, default: 0]
+  updated_at datetime
+}
+
+Table categories {
+  id int [pk, increment]
+  name varchar(50) [not null]
+  created_at datetime
+  updated_at datetime
+}
+
+Table products {
+  id int [pk, increment]
+  name varchar(255) [not null]
+  description varchar(255)
+  price decimal(38,2) [not null]
+  stock_quantity int
+  thumbnail varchar(255)
+  category_id int
+  source_id bigint
+  created_at datetime
+  updated_at datetime
+}
+
+Table product_images {
+  id int [pk, increment]
+  product_id int [not null]
+  image longblob [not null]
+  image_url varchar(255)
+  created_at datetime
+}
+
+Table color {
+  id int [pk, increment]
+  name varchar(255) [not null]
+}
+
+Table product_color {
+  product_id int [not null]
+  color_id int [not null]
+
+  indexes {
+    (product_id, color_id) [pk]
+  }
+}
+
+Table size {
+  id int [pk, increment]
+  name varchar(255) [not null]
+}
+
+Table product_size {
+  product_id int [not null]
+  size_id int [not null]
+
+  indexes {
+    (product_id, size_id) [pk]
+  }
+}
+
+Table product_reviews {
+  id int [pk, increment]
+  product_id int [not null]
+  user_id int
+  user_name varchar(255)
+  rating int [not null]
+  comment text
+  created_at datetime
+}
+
+Table product_view_logs {
+  id int [pk, increment]
+  user_id int [not null]
+  product_id int [not null]
+  view_count int [not null]
+  last_viewed_at datetime [not null]
+}
+
+Table users {
+  id int [pk, increment]
+  username varchar(255)
+  password varchar(255)
+  fullname varchar(255)
+  email varchar(255)
+  phone_number varchar(255)
+  address varchar(255)
+  date_of_birth datetime
+  is_active bit(1)
+  branch_id int
+  created_at datetime
+  updated_at datetime
+}
+
+Table roles {
+  id int [pk, increment]
+  name varchar(255)
+}
+
+Table user_roles {
+  user_id int [not null]
+  role_id int [not null]
+
+  indexes {
+    (user_id, role_id) [pk]
+  }
+}
+
+Table tokens {
+  id int [pk, increment]
+  user_id int
+  token varchar(255)
+  token_type varchar(255)
+  expiration_date datetime
+  issued_at datetime
+  expired bit(1)
+  revoked bit(1)
+}
+
+Table password_reset_tokens {
+  id bigint [pk, increment]
+  user_id int [not null]
+  uuid varchar(255) [not null]
+  expiry_date datetime [not null]
+  revoked bit(1) [not null]
+}
+
+Table orders {
+  id int [pk, increment]
+  user_id int
+  branch_id int
+  fullname varchar(255)
+  email varchar(255)
+  phone_number varchar(255)
+  address varchar(255)
+  shipping_address varchar(255)
+  shipping_lat double
+  shipping_lng double
+  distance_km double
+  shipping_method varchar(255)
+  shipping_date datetime
+  payment_method varchar(255)
+  payment_status varchar(255)
+  total_money decimal(38,2)
+  tracking_number varchar(255)
+  status int
+  note varchar(255)
+  active bit(1)
+  order_date datetime
+}
+
+Table order_details {
+  id int [pk, increment]
+  order_id int
+  product_id int
+  color varchar(255)
+  size varchar(255)
+  number_of_products int
+  price decimal(38,2)
+  total_money decimal(38,2)
+}
+
+Table chat_sessions {
+  id bigint [pk, increment]
+  session_id varchar(64) [not null]
+  user_id bigint
+  username varchar(100)
+  is_active bit(1)
+  started_at datetime [not null]
+  ended_at datetime
+}
+
+Table chat_logs {
+  id bigint [pk, increment]
+  session_id varchar(64) [not null]
+  sender varchar(10) [not null]
+  message text [not null]
+  created_at datetime [not null]
+}
+
+// Relationships
+Ref: branch_inventories.branch_id > branches.id
+Ref: branch_inventories.product_id > products.id
+Ref: products.category_id > categories.id
+Ref: product_images.product_id > products.id
+Ref: product_color.product_id > products.id
+Ref: product_color.color_id > color.id
+Ref: product_size.product_id > products.id
+Ref: product_size.size_id > size.id
+Ref: product_reviews.product_id > products.id
+Ref: product_reviews.user_id > users.id
+Ref: product_view_logs.product_id > products.id
+Ref: product_view_logs.user_id > users.id
+Ref: users.branch_id > branches.id
+Ref: user_roles.user_id > users.id
+Ref: user_roles.role_id > roles.id
+Ref: tokens.user_id > users.id
+Ref: password_reset_tokens.user_id > users.id
+Ref: orders.user_id > users.id
+Ref: orders.branch_id > branches.id
+Ref: order_details.order_id > orders.id
+Ref: order_details.product_id > products.id
+Ref: chat_logs.session_id > chat_sessions.session_id

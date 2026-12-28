@@ -1,0 +1,98 @@
+flowchart LR
+    subgraph Client["Client Tier (Frontend)"]
+        UI["React 18/19 + TypeScript<br/>(Axios, React Router v6)"]
+    end
+
+    subgraph Server["Application Tier (Backend - Spring Boot 3.4.3 / Java 21)"]
+        SEC["Spring Security 6 + JWT<br/>(RBAC: Admin, Employee, User)"]
+        API["RESTful API Controllers"]
+        SVC["Business Services<br/>(Order, Haversine Dispatch, 4-Tier Recs)"]
+        JPA["Spring Data JPA / Hibernate"]
+
+        API --> SEC
+        API --> SVC
+        SVC --> JPA
+    end
+
+    subgraph Data["Data Tier"]
+        DB[("MySQL 8<br/>(Tables + BLOB Images)")]
+    end
+
+    subgraph External["External Services"]
+        AI["Google Gemini 2.0 Flash<br/>(AI Fashion Assistant)"]
+        MAP["OpenStreetMap Nominatim<br/>(Geocoding)"]
+        QR["VietQR<br/>(QR Payment)"]
+        MAIL["SMTP Server<br/>(JavaMailSender)"]
+    end
+
+    UI <-->|"HTTPS / RESTful JSON + JWT"| API
+    JPA <-->|"JDBC"| DB
+    SVC <-->|"REST API"| AI
+    SVC <-->|"REST API"| MAP
+    SVC -->|"QR Generation"| QR
+    SVC -->|"Email / Reset Password"| MAIL
+
+
+================================================================================
+SLIDE 8: SECURITY & RBAC (MERMAID)
+================================================================================
+
+flowchart LR
+    REQ["Client Request<br/>(HTTP + Bearer JWT)"] --> FILTER["JwtAuthenticationFilter<br/>(Validate Token & Extract Role)"]
+    FILTER -->|"Invalid / Expired"| DENY["401 Unauthorized /<br/>Refresh Token Flow"]
+    FILTER -->|"Valid JWT"| RBAC{"Spring Security<br/>RBAC Check"}
+
+    RBAC -->|"ROLE_ADMIN"| ADMIN["Admin<br/>- Full System Access<br/>- Manage Users, Branches & Categories<br/>- Manage Products & All Orders"]
+    RBAC -->|"ROLE_EMPLOYEE"| EMP["Employee<br/>- Process Assigned Branch Orders<br/>- Update Branch Inventory<br/>- View Products & Order Status"]
+    RBAC -->|"ROLE_USER"| USER["User / Customer<br/>- Browse, Search & AI Chat<br/>- Cart, Checkout & VietQR Payment<br/>- Order Tracking & Product Reviews"]
+
+
+================================================================================
+SLIDE 11: ORDER WORKFLOW & VIETQR PAYMENT (MERMAID)
+================================================================================
+
+flowchart LR
+    CART["Cart & Checkout<br/>(Select Branch via Haversine)"] --> PAY{"Payment Method"}
+    PAY -->|"VietQR"| QR["Generate VietQR Code<br/>(Auto-fill Amount & Order ID)"]
+    PAY -->|"COD"| PENDING
+    QR -->|"Customer Scans & Pays"| PENDING["Pending<br/>(Chờ xác nhận)"]
+
+    PENDING -->|"Admin / Employee Confirms"| PROC["Processing<br/>(Đang xử lý)"]
+    PENDING -->|"Cancel Order"| CANCEL["Cancelled<br/>(Đã hủy)"]
+
+    PROC -->|"Handover to Carrier"| SHIP["Shipping<br/>(Đang giao)"]
+    PROC -->|"Cancel Order"| CANCEL
+
+    SHIP -->|"Delivered Successfully"| DONE["Completed<br/>(Hoàn thành)"]
+
+
+================================================================================
+SLIDE 12: AI FASHION ASSISTANT - GEMINI 2.0 FLASH (MERMAID)
+================================================================================
+
+sequenceDiagram
+    actor User as Customer
+    participant FE as React Frontend<br/>(Chatbot UI)
+    participant BE as Spring Boot Backend<br/>(Product & Size Context)
+    participant AI as Google Gemini 2.0 Flash
+
+    User->>FE: Ask about outfit / size (e.g., "1m75, 70kg mặc size gì?")
+    FE->>BE: Fetch internal product catalog & size chart
+    BE-->>FE: Return product details & size context
+    FE->>AI: Send user prompt + internal product & size context
+    AI-->>FE: Return personalized outfit & size advice
+    FE-->>User: Display AI recommendation & suggested products
+
+
+================================================================================
+SLIDE 13: 4-TIER PRODUCT RECOMMENDATION SYSTEM (MERMAID)
+================================================================================
+
+flowchart TD
+    START(["User Visits Product / Homepage"]) --> T1{"Tier 1: Has Purchase History?"}
+    T1 -->|"Yes"| R1["Collaborative Filtering +<br/>Purchase History"]
+    T1 -->|"No"| T2{"Tier 2: Has View History?<br/>(Database + Browser)"}
+    T2 -->|"Yes"| R2["Recommend from<br/>Recently Viewed Categories"]
+    T2 -->|"No"| T3{"Tier 3: Viewing a<br/>Specific Product?"}
+    T3 -->|"Yes"| R3["Content-Based Similarity<br/>(Same Category / Price / Style)"]
+    T3 -->|"No"| R4["Tier 4: Fallback to<br/>Most Popular Products"]

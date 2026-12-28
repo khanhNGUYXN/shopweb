@@ -260,10 +260,12 @@ public class OrderService {
         dto.setDistanceKm(order.getDistanceKm());
 
         // Chuyển đổi thông tin user
-        UserResponseDto userDto = new UserResponseDto();
-        userDto.setId(order.getUser().getId());
-        userDto.setUsername(order.getUser().getUsername());
-        dto.setUser(userDto);
+        if (order.getUser() != null) {
+            UserResponseDto userDto = new UserResponseDto();
+            userDto.setId(order.getUser().getId());
+            userDto.setUsername(order.getUser().getUsername());
+            dto.setUser(userDto);
+        }
 
         // Chuyển đổi danh sách order detail
         if (details != null) {
@@ -276,12 +278,14 @@ public class OrderService {
                 d.setColor(detail.getColor());
                 d.setSize(detail.getSize());
                 // Giả sử bạn chỉ muốn trả về id, name, price, imageUrl của product
-                com.example.shop_app.response.ProductResponseDto pDto = new com.example.shop_app.response.ProductResponseDto();
-                pDto.setId(detail.getProduct().getId());
-                pDto.setName(detail.getProduct().getName());
-                pDto.setPrice(detail.getProduct().getPrice());
-                pDto.setImageUrl(detail.getProduct().getThumbnail());
-                d.setProduct(pDto);
+                if (detail.getProduct() != null) {
+                    com.example.shop_app.response.ProductResponseDto pDto = new com.example.shop_app.response.ProductResponseDto();
+                    pDto.setId(detail.getProduct().getId());
+                    pDto.setName(detail.getProduct().getName());
+                    pDto.setPrice(detail.getProduct().getPrice());
+                    pDto.setImageUrl(detail.getProduct().getThumbnail());
+                    d.setProduct(pDto);
+                }
                 return d;
             }).collect(Collectors.toList());
             dto.setOrderDetails(detailDtos);

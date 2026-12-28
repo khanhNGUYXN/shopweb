@@ -141,13 +141,23 @@ const AddProductForm: React.FC = () => {
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      setSelectedImages(Array.from(e.target.files));
+      const files = Array.from(e.target.files);
+      if (files.length > 5) {
+        alert('Tối đa chỉ được chọn 5 ảnh cho mỗi sản phẩm.');
+        setSelectedImages(files.slice(0, 5));
+        return;
+      }
+      setSelectedImages(files);
     }
   };
 
   // Xử lý submit form: tạo sản phẩm qua POST /products/add rồi upload ảnh qua POST /api/v1/images/upload/{id}
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (selectedImages.length < 1 || selectedImages.length > 5) {
+      alert('Vui lòng chọn từ 1 đến 5 ảnh cho mỗi sản phẩm.');
+      return;
+    }
 
     const totalStock = calculateTotalStock();
 

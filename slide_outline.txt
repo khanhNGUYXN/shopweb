@@ -1,110 +1,172 @@
-KHUNG SLIDE THUYẾT TRÌNH ĐỒ ÁN TỐT NGHIỆP (19 SLIDES)
-Đề tài: Xây dựng nền tảng thương mại điện tử thời trang nam Kenta Men Clothes
+GRADUATION THESIS PRESENTATION OUTLINE (19 SLIDES)
+Topic: Building the Kenta Men Clothes Menswear E-Commerce Platform
 
 ================================================================================
-PHẦN 1: MỞ ĐẦU & TỔNG QUAN (SLIDES 1–4)
+PART 1: INTRODUCTION & OVERVIEW (SLIDES 1–4)
 ================================================================================
 
-Slide 1: Trang bìa (Title Slide)
-- Tên đề tài: Xây dựng nền tảng thương mại điện tử thời trang nam Kenta Men Clothes
-- Thông tin sinh viên, giảng viên hướng dẫn, hội đồng, ngày bảo vệ.
+Slide 1: Title Slide
+- Project Title: Building the Kenta Men Clothes Menswear E-Commerce Platform
+- Student Name, Supervisor, Defense Committee, Date.
 
-Slide 2: Nội dung trình bày (Agenda)
-- 5 phần chính:
-  1. Đặt vấn đề & Mục tiêu
-  2. Công nghệ sử dụng
-  3. Kiến trúc & Thiết kế
-  4. Các mô-đun nổi bật
-  5. Kết quả & Hướng phát triển
+Slide 2: Agenda
+- 5 main sections:
+  1. Problem Statement & Objectives
+  2. Technology Stack
+  3. System Architecture & Design
+  4. Key Modules & Features
+  5. Results, Testing & Future Work
 
-Slide 3: Đặt vấn đề & Tính cấp thiết
-- Khó khăn của shop thời trang quy mô vừa/nhỏ: quản lý tồn kho đa chi nhánh rời rạc, dễ bán quá tồn kho, tốn chi phí vận chuyển.
-- Thiếu công cụ tư vấn/gợi ý cá nhân hóa cho khách hàng và cơ chế phân quyền bảo mật chặt chẽ.
+Slide 3: Problem Statement & Motivation
+- Challenges for small-to-medium fashion retailers: fragmented multi-branch inventory management, risk of overselling, and high shipping costs.
+- Lack of personalized product recommendations/consultation and strict role-based access control.
 
-Slide 4: Mục tiêu & Phạm vi đề tài
-- Xây dựng hệ thống Web bán hàng hoàn chỉnh theo kiến trúc Client–Server.
-- 5 nhóm chức năng cốt lõi:
-  + Xác thực & phân quyền (RBAC)
-  + Quản lý sản phẩm & hình ảnh đa góc
-  + Tồn kho đa chi nhánh & điều phối đơn hàng
-  + Giỏ hàng & thanh toán VietQR
-  + Trợ lý AI & hệ thống gợi ý sản phẩm
+Slide 4: Objectives & Scope
+- Build a complete web e-commerce platform using a decoupled Client–Server architecture.
+- 5 core functional groups:
+  + Authentication & Role-Based Access Control (RBAC)
+  + Product & multi-angle image management
+  + Multi-branch inventory & order dispatching
+  + Shopping cart & VietQR payment
+  + AI Fashion Assistant & product recommendation system
 
 ================================================================================
-PHẦN 2: CÔNG NGHỆ & KIẾN TRÚC HỆ THỐNG (SLIDES 5–8)
+PART 2: TECHNOLOGY STACK & SYSTEM ARCHITECTURE (SLIDES 5–8)
 ================================================================================
 
-Slide 5: Công nghệ sử dụng (Tech Stack)
+Slide 5: Technology Stack
 - Backend: Java 21, Spring Boot 3.4.3, Spring Security 6, JWT, Spring Data JPA, JavaMailSender.
 - Frontend: React 18/19, TypeScript, Axios, React Router v6.
-- Database & Tích hợp: MySQL 8, Google Gemini 2.0 Flash, OpenStreetMap Nominatim, VietQR.
+- Database & Integrations: MySQL 8, Google Gemini 2.0 Flash, OpenStreetMap Nominatim, VietQR.
 
-Slide 6: Kiến trúc tổng thể (System Architecture)
-- Hình ảnh: Sơ đồ kiến trúc phân tách Client–Server giao tiếp qua RESTful API, kết nối Database và các dịch vụ bên ngoài (Gemini AI, Nominatim, VietQR, SMTP).
+Slide 6: System Architecture
+- Visual: Decoupled Client–Server architecture communicating via RESTful APIs, connected to MySQL and external services (Gemini AI, Nominatim, VietQR, SMTP).
 
-Slide 7: Thiết kế Cơ sở dữ liệu (ERD)
-- Hình ảnh: Sơ đồ quan hệ các bảng chính (users, roles, products, categories, branches, branch_inventory, orders, order_items, reviews, v.v.).
-- Điểm nhấn: Lưu trữ ảnh đa góc dạng BLOB và quản lý tồn kho tách theo từng chi nhánh.
+Slide 7: Database Design (ERD)
+- Visual: Entity-Relationship Diagram of core tables (users, roles, products, categories, branches, branch_inventory, orders, order_items, reviews, etc.).
+- Highlights: Transactional BLOB storage for multi-angle product images and per-branch inventory tracking.
 
-Slide 8: Cơ chế Bảo mật & Phân quyền (Security & RBAC)
-- Luồng xác thực Stateless với JWT (Access Token + Refresh Token) và khôi phục mật khẩu qua Email.
-- Phân quyền 3 vai trò:
-  + Admin: Toàn quyền quản trị hệ thống
-  + Employee: Xử lý đơn hàng & tồn kho
-  + User: Mua sắm, theo dõi đơn, đánh giá sản phẩm
-
-================================================================================
-PHẦN 3: CÁC MÔ-ĐUN NGHIỆP VỤ & KỸ THUẬT NỔI BẬT (SLIDES 9–14)
-================================================================================
-
-Slide 9: Quản lý sản phẩm & Trải nghiệm mua sắm
-- Tìm kiếm, lọc đa tiêu chí (danh mục, màu sắc, kích cỡ), phân trang.
-- Hiển thị ảnh đa góc (BLOB), đánh giá sản phẩm và quản lý giỏ hàng.
-
-Slide 10: Quản lý tồn kho đa chi nhánh & Điều phối đơn hàng (Haversine)
-- Bài toán: Chọn chi nhánh giao hàng tối ưu nhất.
-- Giải pháp: Chuẩn hóa tọa độ khách hàng qua OpenStreetMap Nominatim -> Lọc chi nhánh đủ tồn kho -> Tính khoảng cách địa lý bằng công thức Haversine -> Đề xuất chi nhánh gần nhất.
-
-Slide 11: Quy trình đặt hàng & Thanh toán VietQR
-- Hình ảnh: Sơ đồ luồng trạng thái đơn hàng đa giai đoạn (Chờ xác nhận -> Đang xử lý -> Đang giao -> Hoàn thành / Hủy).
-- Tích hợp tạo mã QR thanh toán tự động (VietQR) giúp minh bạch và nhanh chóng.
-
-Slide 12: Trợ lý tư vấn thời trang AI (Gemini 2.0 Flash)
-- Hình ảnh: Luồng hoạt động của Chatbot.
-- Kết hợp ngữ cảnh dữ liệu sản phẩm và bảng kích cỡ nội bộ gửi tới Google Gemini 2.0 Flash để tư vấn phối đồ, chọn size chính xác cho khách hàng.
-
-Slide 13: Hệ thống gợi ý sản phẩm đa tầng (4-Tier Recommendation)
-- Hình ảnh: Sơ đồ 4 cấp độ ưu tiên:
-  1. Lịch sử mua hàng + Lọc cộng tác (Collaborative Filtering)
-  2. Lịch sử xem (Database + Trình duyệt)
-  3. Độ tương đồng với sản phẩm đang xem
-  4. Mức độ phổ biến của sản phẩm
-
-Slide 14: Phân hệ Quản trị (Admin & Employee Dashboard)
-- Quản lý danh mục, sản phẩm, tồn kho theo từng chi nhánh, duyệt/cập nhật trạng thái đơn hàng và quản lý người dùng.
+Slide 8: Security & Access Control (Security & RBAC)
+- Stateless authentication with JWT (Access Token + Refresh Token) and email-based password recovery.
+- 3-role RBAC:
+  + Admin: Full system administration
+  + Employee: Order processing & branch inventory management
+  + User: Shopping, order tracking, and product reviews
 
 ================================================================================
-PHẦN 4: KẾT QUẢ THỰC HIỆN & KIỂM THỬ (SLIDES 15–17)
+PART 3: CORE MODULES & TECHNICAL HIGHLIGHTS (SLIDES 9–14)
 ================================================================================
 
-Slide 15: Kết quả giao diện người dùng (Customer UI)
-- Hình ảnh: 2–3 ảnh chụp màn hình tiêu biểu (Trang chủ, Chi tiết sản phẩm + Gợi ý, Giỏ hàng/VietQR, Khung chat AI).
+Slide 9: Product Management & Shopping Experience
+- Multi-criteria search & filtering (category, color, size) with pagination.
+- Multi-angle product photography (BLOB), customer reviews, and shopping cart management.
 
-Slide 16: Kết quả giao diện quản trị & Demo trực tiếp
-- Hình ảnh: Ảnh chụp màn hình trang Admin (Quản lý đơn hàng, Tồn kho chi nhánh).
-- (Hoặc chuyển sang Demo trực tiếp hệ thống tại bước này).
+Slide 10: Multi-Branch Inventory & Order Dispatching (Haversine)
+- Problem: Selecting the optimal branch to fulfill an order.
+- Solution: Geocode customer address via OpenStreetMap Nominatim -> Filter branches with sufficient stock -> Calculate geographic distance using the Haversine formula -> Recommend the nearest eligible branch.
 
-Slide 17: Kiểm thử hệ thống (Testing)
-- Tổng hợp kết quả kiểm thử đơn vị (Unit Test) và kiểm thử chức năng (Functional Test) cho các luồng cốt lõi (đặt hàng, trừ tồn kho, phân quyền, điều phối chi nhánh).
+Slide 11: Order Workflow & VietQR Payment
+- Visual: Multi-stage order status workflow (Pending -> Processing -> Shipping -> Completed / Cancelled).
+- Automated VietQR code generation for fast and transparent bank transfer payments.
+
+Slide 12: AI Fashion Assistant (Gemini 2.0 Flash)
+- Visual: Chatbot interaction flow.
+- Combines internal product catalog and size chart context with Google Gemini 2.0 Flash to provide outfit advice and accurate size recommendations.
+
+Slide 13: 4-Tier Product Recommendation System
+- Visual: 4-tier priority pipeline:
+  1. Purchase history + Collaborative Filtering
+  2. Browsing/view history (Database + Browser storage)
+  3. Similarity to the currently viewed product
+  4. Overall product popularity
+
+Slide 14: Admin & Employee Dashboard
+- Manage categories, products, per-branch inventory, order status updates, and user accounts.
 
 ================================================================================
-PHẦN 5: KẾT LUẬN & HƯỚNG PHÁT TRIỂN (SLIDES 18–19)
+PART 4: IMPLEMENTATION RESULTS & TESTING (SLIDES 15–17)
 ================================================================================
 
-Slide 18: Tổng kết & Hạn chế
-- Đạt được: Hệ thống chạy ổn định, giải quyết đồng bộ bài toán đa chi nhánh, bảo mật RBAC, tích hợp AI và gợi ý cá nhân hóa.
-- Hạn chế: Chưa tích hợp cổng thanh toán tự động đối soát webhook thực tế; dữ liệu mẫu ở quy mô vừa.
+Slide 15: Customer UI Results
+- Visual: 2–3 key screenshots (Homepage, Product Detail + Recommendations, Cart/VietQR, AI Chatbot).
 
-Slide 19: Hướng phát triển & Cảm ơn
-- Hướng phát triển: Tối ưu lưu trữ ảnh lên Cloud (S3/Cloudinary) thay vì BLOB; tích hợp thanh toán trực tuyến (VNPay/MoMo); triển khai Docker/CI-CD.
-- Lời cảm ơn & Mời hội đồng đặt câu hỏi (Q&A).
+Slide 16: Admin UI Results & Live Demo
+- Visual: Admin dashboard screenshots (Order Management, Branch Inventory).
+- (Or transition into a live system demo here).
+
+Slide 17: System Testing
+- Summary of Unit Tests and Functional Tests covering core flows (checkout, inventory deduction, RBAC, and branch dispatching).
+
+================================================================================
+PART 5: CONCLUSION & FUTURE WORK (SLIDES 18–19)
+================================================================================
+
+Slide 18: Conclusion & Limitations
+- Achievements: Stable full-stack platform solving multi-branch inventory, RBAC security, AI consultation, and personalized recommendations.
+- Limitations: No real-time webhook reconciliation for online payments yet; medium-scale sample dataset.
+
+Slide 19: Future Work & Q&A
+- Future Work: Migrate BLOB images to Cloud storage (S3/Cloudinary); integrate online payment gateways (VNPay/MoMo); containerize with Docker & CI/CD.
+- Thank you & Q&A.
+     • Điểm nhấn: Lưu trữ ảnh đa góc dạng BLOB và quản lý tồn kho tách theo từng chi nhánh.
+  8. Slide 8: Cơ chế Bảo mật & Phân quyền (Security & RBAC)
+      • Luồng xác thực Stateless với JWT (Access Token + Refresh Token) và khôi phục mật khẩu qua Email.
+      • Phân quyền 3 vai trò: Admin (toàn quyền), Employee (xử lý đơn/tồn kho), User (mua sắm/đánh giá).
+
+  ──────
+  Phần 3: Các mô-đun nghiệp vụ & Kỹ thuật nổi bật (Slides 9–14)
+
+  9. Slide 9: Quản lý sản phẩm & Trải nghiệm mua sắm
+      • Tìm kiếm, lọc đa tiêu chí (danh mục, màu sắc, kích cỡ), phân trang.
+      • Hiển thị ảnh đa góc (BLOB), đánh giá sản phẩm và quản lý giỏ hàng.
+  10. Slide 10: Quản lý tồn kho đa chi nhánh & Điều phối đơn hàng (Haversine)
+      • Bài toán: Chọn chi nhánh giao hàng tối ưu nhất.
+      • Giải pháp: Chuẩn hóa tọa độ khách hàng qua OpenStreetMap Nominatim → Lọc chi nhánh đủ tồn kho → Tính khoảng
+      cách địa lý bằng công thức Haversine → Đề xuất chi nhánh gần nhất.
+  11. Slide 11: Quy trình đặt hàng & Thanh toán VietQR
+      • Hình ảnh: Sơ đồ luồng trạng thái đơn hàng đa giai đoạn (Chờ xác nhận → Đang xử lý → Đang giao → Hoàn thành /
+      Hủy).
+      • Tích hợp tạo mã QR thanh toán tự động (VietQR) giúp minh bạch và nhanh chóng.
+  12. Slide 12: Trợ lý tư vấn thời trang AI (Gemini 2.0 Flash)
+      • Hình ảnh: Luồng hoạt động của Chatbot.
+      • Kết hợp ngữ cảnh dữ liệu sản phẩm và bảng kích cỡ nội bộ gửi tới Google Gemini 2.0 Flash để tư vấn phối đồ,
+      chọn size chính xác cho khách hàng.
+  13. Slide 13: Hệ thống gợi ý sản phẩm đa tầng (4-Tier Recommendation)
+      • Hình ảnh: Sơ đồ 4 cấp độ ưu tiên:
+          1. Lịch sử mua hàng + Lọc cộng tác (Collaborative Filtering).
+          2. Lịch sử xem (Database + Trình duyệt).
+          3. Độ tương đồng với sản phẩm đang xem.
+          4. Mức độ phổ biến của sản phẩm.
+
+  14. Slide 14: Phân hệ Quản trị (Admin & Employee Dashboard)
+      • Quản lý danh mục, sản phẩm, tồn kho theo từng chi nhánh, duyệt/cập nhật trạng thái đơn hàng và quản lý người
+      dùng.
+
+  ──────
+  Phần 4: Kết quả thực hiện & Kiểm thử (Slides 15–17)
+
+  15. Slide 15: Kết quả giao diện người dùng (Customer UI)
+      • Hình ảnh: 2–3 ảnh chụp màn hình tiêu biểu (Trang chủ, Chi tiết sản phẩm + Gợi ý, Giỏ hàng/VietQR, Khung chat
+      AI).
+  16. Slide 16: Kết quả giao diện quản trị & Demo trực tiếp
+      • Hình ảnh: Ảnh chụp màn hình trang Admin (Quản lý đơn hàng, Tồn kho chi nhánh).
+      • (Hoặc chuyển sang Demo trực tiếp hệ thống tại bước này).
+  17. Slide 17: Kiểm thử hệ thống (Testing)
+      • Tổng hợp kết quả kiểm thử đơn vị (Unit Test) và kiểm thử chức năng (Functional Test) cho các luồng cốt lõi
+      (đặt hàng, trừ tồn kho, phân quyền, điều phối chi nhánh).
+
+  ──────
+  Phần 5: Kết luận & Hướng phát triển (Slides 18–19)
+
+  18. Slide 18: Tổng kết & Hạn chế
+      • Đạt được: Hệ thống chạy ổn định, giải quyết đồng bộ bài toán đa chi nhánh, bảo mật RBAC, tích hợp AI và gợi ý
+      cá nhân hóa.
+      • Hạn chế: Chưa tích hợp cổng thanh toán tự động đối soát webhook thực tế; dữ liệu mẫu ở quy mô vừa.
+  19. Slide 19: Hướng phát triển & Cảm ơn
+      • Tối ưu lưu trữ ảnh lên Cloud (S3/Cloudinary) thay vì BLOB; tích hợp thanh toán trực tuyến (VNPay/MoMo); triển
+      khai Docker/CI-CD.
+      • Lời cảm ơn & Mời hội đồng đặt câu hỏi (Q&A).
+
+  ──────
+  Nếu bạn muốn mình viết chi tiết nội dung từng slide (text ngắn gọn để copy thẳng vào PowerPoint/Canva) hoặc vẽ sẵn
+  sơ đồ Mermaid cho các slide kiến trúc/luồng xử lý, cứ nhắn mình nhé!

@@ -1,0 +1,34 @@
+BAO CAO TOM TAT DU AN: KENTA MEN CLOTHES
+
+1. TONG QUAN
+Kenta Men Clothes la nen tang thuong mai dien tu ban le thoi trang nam, xay dung theo kien truc phan tach Client-Server qua RESTful API.
+
+2. CONG NGHE SU DUNG
+- Backend: Java 21, Spring Boot 3.4.3, Spring Security 6, JWT, Spring Data JPA / Hibernate, JavaMailSender.
+- Frontend: React 18/19, TypeScript, Axios, React Router v6.
+- Co so du lieu: MySQL 8 (luu tru anh san pham da goc dang BLOB).
+- Tich hop ben thu ba: Google Gemini 2.0 Flash, OpenStreetMap Nominatim, VietQR.
+
+3. KIEN TRUC VA BAO MAT
+- Kien truc: Client-Server giao tiep qua RESTful JSON API.
+- Bao mat: Xac thuc Stateless su dung JWT (Access Token va Refresh Token), khoi phuc mat khau qua Email.
+- Phan quyen (RBAC):
+  + Admin: Toan quyen quan tri nguoi dung, chi nhanh, danh muc, san pham va don hang.
+  + Employee: Xu ly don hang va cap nhat ton kho tai chi nhanh duoc phan cong.
+  + User: Mua sam, thanh toan, theo doi don hang va danh gia san pham.
+
+4. CAC CHUC NANG CHINH
+- Quan ly san pham: Tim kiem, loc theo danh muc, mau sac, kich co; phan trang; luu tru va hien thi toi da 5 anh BLOB cho moi san pham.
+- Quan ly ton kho da chi nhanh va dieu phoi don hang: Chuan hoa toa do dia chi khach hang qua OpenStreetMap Nominatim, loc chi nhanh du ton kho va tinh khoang cach bang cong thuc Haversine de chon chi nhanh gan nhat.
+- Quy trinh dat hang va thanh toan: Theo doi trang thai don hang (Cho xac nhan -> Dang xu ly -> Dang giao -> Hoan thanh / Huy), tich hop tao ma thanh toan VietQR tu dong.
+- Tro ly tu van thoi trang AI: Tich hop Google Gemini 2.0 Flash ket hop ngu canh san pham va bang kich co noi bo de tu van phoi do va chon size.
+- He thong goi y san pham 4 tang:
+  1. Lich su mua hang va loc cong tac (Collaborative Filtering).
+  2. Lich su xem san pham (luu tai Database va trinh duyet).
+  3. Do tuong dong voi san pham dang xem.
+  4. Muc do pho bien cua san pham.
+
+5. KET QUA VA HUONG PHAT TRIEN
+- Ket qua: Hoan thien day du ma nguon Backend, Frontend, co so du lieu mau va cac luong nghiep vu cot loi.
+- Han che: Chua tich hop doi soat thanh toan tu dong qua webhook; anh san pham luu dang BLOB trong DB.
+- Huong phat trien: Chuyen luu tru anh len Cloud (S3/Cloudinary), tich hop cong thanh toan truc tuyen (VNPay/MoMo), dong goi Docker va CI/CD.

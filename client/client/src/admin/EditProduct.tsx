@@ -159,7 +159,13 @@ const EditProductForm: React.FC = () => {
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      setSelectedImages(Array.from(e.target.files));
+      const files = Array.from(e.target.files);
+      if (files.length > 5) {
+        alert('Tối đa chỉ được chọn 5 ảnh cho mỗi sản phẩm.');
+        setSelectedImages(files.slice(0, 5));
+        return;
+      }
+      setSelectedImages(files);
     }
   };
 
@@ -212,7 +218,7 @@ const EditProductForm: React.FC = () => {
             const formData = new FormData();
             formData.append("files", selectedImages[i]);
             updatePromises.push(
-              axios.post(`http://localhost:8080/images/upload/${product.id}`, formData, {
+              axios.post(`http://localhost:8080/api/v1/images/upload/${product.id}`, formData, {
                 headers: {
                   'Content-Type': 'multipart/form-data',
                   accesstoken: getToken()

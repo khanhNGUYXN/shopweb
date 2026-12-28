@@ -40,6 +40,8 @@ public class ImageProductController {
         try {
             List<ImageProductDto> savedImages = imageProductService.saveImages(productId, files);
             return ResponseEntity.status(HttpStatus.CREATED).body(savedImages);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
         } catch (ResourceNotFoundException ex) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
         } catch (Exception ex) {

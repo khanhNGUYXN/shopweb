@@ -47,11 +47,25 @@ public class ImageProductService {
         });
     }
 
-    // Lưu nhiều ảnh (dạng BLOB) cho sản phẩm
+    private static final int MIN_IMAGES_PER_PRODUCT = 1;
+    private static final int MAX_IMAGES_PER_PRODUCT = 5;
+
+    // Lưu nhiều ảnh (dạng BLOB) cho sản phẩm (tối thiểu 1, tối đa 5 ảnh)
     public List<ImageProductDto> saveImages(Integer productId, List<MultipartFile> files) {
         Optional<Product> productOpt = productService.getProductById(productId);
         if (!productOpt.isPresent()) {
             throw new ResourceNotFoundException("Product not found with ID: " + productId);
+        }
+
+        int existingCount = imageProductRepository.findByProductId(productId).size();
+        int totalAfterUpload = existingCount + files.size();
+        if (totalAfterUpload > MAX_IMAGES_PER_PRODUCT) {
+            throw new IllegalArgumentException(
+                    "Maximum " + MAX_IMAGES_PER_PRODUCT + " images allowed per product (currently has " + existingCount + ").");
+        }
+        if (totalAfterUpload < MIN_IMAGES_PER_PRODUCT) {
+            throw new IllegalArgumentException(
+                    "At least " + MIN_IMAGES_PER_PRODUCT + " images are required per product.");
         }
 
         Product product = productOpt.get();
